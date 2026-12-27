@@ -1,0 +1,4421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KeyFlow · 通用 MIDI 钢琴零基础私教教室</title>
+  <style>
+    :root {
+      --bg: #F6F2EA;
+      --surface: #FFFDF9;
+      --surface-soft: #FBF7F0;
+      --border: #E4DBCD;
+      --border-strong: #D4C7B4;
+      --ink: #1E242B;
+      --ink-muted: #636B73;
+      --rh: #C6822E;
+      --rh-dark: #A5671B;
+      --rh-soft: #FDF2E2;
+      --lh: #29696B;
+      --lh-dark: #1D4E50;
+      --lh-soft: #E5F2F2;
+      --sage: #3A7D5C;
+      --sage-soft: #E8F4ED;
+      --shadow-sm: 0 2px 8px rgba(30, 36, 43, 0.05);
+      --shadow-md: 0 8px 24px rgba(30, 36, 43, 0.08);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-serif: "Songti SC", "STSong", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* Header */
+    .topbar {
+      background: rgba(255, 253, 249, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #2C3540, #1B2128);
+      color: #F6E6C8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .brand-badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--rh-dark);
+      background: var(--rh-soft);
+      border: 1px solid #EED5B0;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons */
+    button, select { font-family: inherit; font-size: 13px; color: var(--ink); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #F4EDE1; border-color: #C3B39B; }
+    .btn:active { transform: translateY(1px); }
+
+    .btn.primary { background: var(--ink); color: #FFFDF9; border-color: var(--ink); }
+    .btn.primary:hover { background: #2F3842; }
+
+    .btn.accent-rh { background: var(--rh); color: #FFFDF9; border-color: var(--rh); }
+    .btn.accent-rh:hover { background: var(--rh-dark); }
+
+    .btn.midi-accent { background: #224C50; border-color: #224C50; color: #FFFDF9; }
+    .btn.midi-accent:hover { background: #1A3B3E; }
+
+    .btn.active {
+      background: var(--lh-soft);
+      border-color: var(--lh);
+      color: var(--lh-dark);
+      font-weight: 600;
+    }
+
+    .btn.active-rh {
+      background: var(--rh-soft);
+      border-color: var(--rh);
+      color: var(--rh-dark);
+      font-weight: 600;
+    }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+
+    /* Main Container */
+    .main {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    /* Main 4-Tab Nav */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .nav-tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .nav-tab.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFDF9;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-tab .tab-pill {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(198, 130, 46, 0.16);
+      color: var(--rh-dark);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-tab.active .tab-pill {
+      background: rgba(255, 224, 160, 0.2);
+      color: #FFE4A8;
+    }
+
+    /* Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 15px 17px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .panel-head h2 {
+      margin: 0 0 3px;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      color: var(--ink);
+    }
+
+    .panel-tip { margin: 0; font-size: 13px; color: var(--ink-muted); }
+
+    /* Home: Dropzone + Built-in Library */
+    .midi-dropzone {
+      border: 2px dashed var(--border-strong);
+      background: linear-gradient(135deg, #FFFBF3 0%, #F4F9F9 100%);
+      border-radius: 14px;
+      padding: 22px 18px;
+      text-align: center;
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+
+    .midi-dropzone:hover, .midi-dropzone.dragover {
+      border-color: var(--rh);
+      background: var(--rh-soft);
+    }
+
+    .midi-dropzone h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      color: var(--ink);
+    }
+
+    .midi-dropzone p {
+      margin: 0 0 13px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .midi-error {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: #FCEAEA;
+      border: 1px solid #E6B7B7;
+      color: #8F2D2D;
+      font-size: 12.5px;
+    }
+
+    .recent-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: var(--lh-soft);
+      border: 1px solid #B8DADA;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .library-title {
+      margin: 16px 0 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .song-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .song-card:hover {
+      border-color: var(--rh);
+      background: #FFFDF9;
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .song-card.active {
+      border-color: var(--rh);
+      background: var(--rh-soft);
+      box-shadow: 0 0 0 2px rgba(198, 130, 46, 0.18);
+    }
+
+    .song-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .song-card-title { font-weight: 700; font-size: 14.5px; color: var(--ink); }
+
+    .song-card-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--rh-dark);
+      white-space: nowrap;
+    }
+
+    .song-card-meta { font-size: 11.5px; color: var(--ink-muted); }
+    .song-card-desc { font-size: 12px; color: var(--ink-muted); margin: 0; }
+
+    /* Coach Hub */
+    .coach-diag-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .diag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+
+    .diag-row.highlight {
+      background: linear-gradient(90deg, #FFF7E8 0%, #F1F8F8 100%);
+      border-color: #E8D5B5;
+    }
+
+    .chip-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .chip.good { background: var(--sage-soft); border-color: #B4D7C4; color: var(--sage); }
+    .chip.warn { background: var(--rh-soft); border-color: #EED5B0; color: var(--rh-dark); }
+
+    .tracks-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .track-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 3px 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .track-toggle input { margin: 0; accent-color: var(--rh); }
+
+    /* 4-Step Guided Coach Bar */
+    .coach-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .coach-step-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      border-radius: 11px;
+      padding: 9px 11px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .coach-step-btn:hover {
+      border-color: var(--rh);
+      background: #FFFBF3;
+      transform: translateY(-1px);
+    }
+
+    .coach-step-btn.step-rh { border-left: 4px solid var(--rh); }
+    .coach-step-btn.step-lh { border-left: 4px solid var(--lh); }
+    .coach-step-btn.step-both { border-left: 4px solid var(--sage); }
+    .coach-step-btn.step-demo { border-left: 4px solid var(--ink); }
+
+    .coach-step-btn strong { font-size: 13px; color: var(--ink); }
+    .coach-step-btn span { font-size: 11.5px; color: var(--ink-muted); }
+
+    /* Auto-Segmented Section Cards */
+    .sections-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 7px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .sections-grid {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 5px;
+    }
+
+    .sec-card {
+      flex: 0 0 auto;
+      min-width: 158px;
+      max-width: 190px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sec-card:hover { border-color: var(--rh); background: #FFFDF9; }
+
+    .sec-card.active {
+      border-color: var(--rh);
+      background: var(--rh-soft);
+      box-shadow: 0 0 0 2px rgba(198, 130, 46, 0.18);
+    }
+
+    .sec-card.mastered {
+      border-color: var(--sage);
+      background: var(--sage-soft);
+    }
+
+    .sec-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .sec-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    .sec-tag.climax {
+      background: #FFE9D6;
+      border-color: #E8A878;
+      color: #A84514;
+    }
+
+    .sec-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .sec-badges {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .sec-badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(58, 125, 92, 0.14);
+      color: var(--sage);
+      font-weight: 600;
+    }
+
+    /* Controls Strip */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .control-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(30, 36, 43, 0.08);
+    }
+
+    .select-compact {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Notation Strip */
+    .notation-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 0 4px;
+      margin-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .bar-box {
+      flex: 0 0 auto;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-width: 112px;
+    }
+
+    .bar-box:hover { border-color: var(--rh); background: #FFF9F0; }
+
+    .bar-box.active-bar {
+      border-color: var(--rh);
+      background: var(--rh-soft);
+      box-shadow: 0 0 0 2px rgba(198, 130, 46, 0.16);
+    }
+
+    .bar-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .bar-num { font-size: 11px; color: var(--ink-muted); }
+
+    .bar-notes { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+    .note-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      transition: all 0.12s ease;
+    }
+
+    .note-pill.lh { color: var(--lh-dark); background: var(--lh-soft); border-color: #BFE0E1; }
+    .note-pill.current { background: var(--rh); color: #FFFDF9; border-color: var(--rh); transform: scale(1.06); }
+    .note-pill.lh.current { background: var(--lh); color: #FFFDF9; border-color: var(--lh); }
+    .note-pill.done { opacity: 0.45; }
+
+    /* Bootcamp Cards */
+    .stage1-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .challenge-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .challenge-card:hover { border-color: var(--border-strong); }
+    .challenge-card.active { background: #FFFDF9; border-color: var(--rh); box-shadow: 0 0 0 2px rgba(198, 130, 46, 0.16); }
+    .challenge-card.done { border-color: var(--sage); background: var(--sage-soft); }
+
+    .challenge-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .challenge-progress {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    .challenge-card.done .challenge-progress { background: var(--sage); color: #FFFDF9; border-color: var(--sage); }
+    .challenge-desc { font-size: 12.5px; color: var(--ink-muted); margin: 0; }
+
+    .stage1-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--rh-soft);
+      border: 1px solid #EED5B0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    /* Free Play Chord Pads */
+    .chord-pads-wrap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .chord-pad {
+      border: 1px solid #BDDCDC;
+      background: var(--lh-soft);
+      color: var(--lh-dark);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: all 0.1s ease;
+    }
+
+    .chord-pad:active, .chord-pad.pressed { background: var(--lh); color: #FFFDF9; transform: scale(0.98); }
+    .chord-pad strong { display: block; font-size: 16px; }
+    .chord-pad span { font-size: 11.5px; opacity: 0.85; }
+
+    /* Piano & Waterfall Stage */
+    .piano-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .status-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .cue-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .cue-pill.rh { background: var(--rh-soft); border-color: #E7C492; color: var(--rh-dark); }
+    .cue-pill.lh { background: var(--lh-soft); border-color: #B4D7D8; color: var(--lh-dark); }
+
+    .progress-counter { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+    .waterfall-wrap {
+      position: relative;
+      width: 100%;
+      height: 225px;
+      background: #141920;
+      overflow: hidden;
+    }
+
+    .waterfall-wrap.compact { height: 165px; }
+    .waterfall-wrap.hidden { display: none; }
+
+    #waterfallCanvas { display: block; width: 100%; height: 100%; }
+
+    /* Slim Floating Translucent HUD inside Immersive Mode */
+    .immersive-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 46px;
+      z-index: 15;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 12px;
+      background: rgba(16, 21, 28, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      color: #F5EFE4;
+      font-size: 12.5px;
+    }
+
+    .imm-left, .imm-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+    .imm-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #F7F2EA;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .imm-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .imm-btn.exit { background: rgba(255, 255, 255, 0.13); font-weight: 600; }
+    .imm-btn.active { background: rgba(255, 176, 46, 0.25); border-color: rgba(255, 184, 56, 0.72); color: #FFE4A8; }
+    .imm-btn.active-lh { background: rgba(45, 210, 218, 0.22); border-color: rgba(66, 224, 232, 0.68); color: #B4FAFC; }
+
+    .imm-title {
+      font-weight: 600;
+      color: #F6E6C8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 230px;
+    }
+
+    .imm-cue {
+      font-size: 12px;
+      color: #FFD98A;
+      background: rgba(255, 176, 46, 0.16);
+      border: 1px solid rgba(255, 184, 56, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .imm-prog { font-variant-numeric: tabular-nums; color: #C7D0D9; font-size: 12px; white-space: nowrap; }
+
+    /* Immersive Full-Screen Waterfall Mode */
+    body.immersive-play { overflow: hidden; height: 100dvh; background: #141920; padding: 0; }
+
+    body.immersive-play .topbar,
+    body.immersive-play .nav-tabs,
+    body.immersive-play .hub-panel,
+    body.immersive-play .footer-hint,
+    body.immersive-play .stage-status-bar { display: none !important; }
+
+    body.immersive-play .main { padding: 0; margin: 0; max-width: none; }
+
+    body.immersive-play #pianoStage {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      width: 100vw;
+      height: 100dvh;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      background: #141920;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    body.immersive-play #waterfallWrap { flex: 1 1 auto; height: auto !important; min-height: 180px; }
+    body.immersive-play #immersiveHud { display: flex; }
+
+    body.immersive-play .keyboard-dock {
+      flex: 0 0 auto;
+      padding: 6px 8px 10px;
+      background: #161B22;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    body.immersive-play .piano-row { height: clamp(148px, 24vh, 210px); }
+    body.immersive-play .dual-mode .piano-row { height: clamp(104px, 16vh, 138px); }
+
+    .completion-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(16, 21, 28, 0.80);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+
+    .completion-overlay.show { display: flex; }
+
+    .completion-card {
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 18px 22px;
+      text-align: center;
+      max-width: 420px;
+      box-shadow: var(--shadow-md);
+      color: var(--ink);
+    }
+
+    .completion-card h3 { margin: 0 0 6px; font-family: var(--font-serif); font-size: 19px; color: var(--sage); }
+    .completion-card p { margin: 0 0 14px; font-size: 13px; color: var(--ink-muted); }
+    .completion-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Keyboard Area */
+    .keyboard-dock {
+      padding: 8px 10px 12px;
+      background: #232930;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .keyboard-row-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #D5DCE2;
+      padding: 2px 4px 5px;
+    }
+
+    .dual-cue-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1A2026;
+      border-top: 1px solid #353F4B;
+      border-bottom: 1px solid #353F4B;
+      padding: 5px 10px;
+      margin: 6px -10px;
+      color: #E7ECEF;
+      font-size: 12px;
+    }
+
+    .dual-mode .dual-cue-bar { display: flex; }
+
+    .piano-row {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 184px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .dual-mode .piano-row { height: 140px; }
+
+    .key-white {
+      position: relative;
+      flex: 1 1 0;
+      height: 100%;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FBF9F4 78%, #EFEAE0 100%);
+      border: 1px solid #CFC7BA;
+      border-top: none;
+      border-radius: 0 0 7px 7px;
+      margin-right: -1px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.06s ease, transform 0.06s ease;
+      z-index: 1;
+    }
+
+    .key-white:last-child { margin-right: 0; }
+
+    .key-white.pressed {
+      background: linear-gradient(180deg, #F6E6CD 0%, #ECC996 100%);
+      transform: translateY(2px);
+      box-shadow: inset 0 3px 6px rgba(30, 36, 43, 0.14);
+    }
+
+    .key-white.pressed.lh-press { background: linear-gradient(180deg, #D5ECEC 0%, #99CDCE 100%); }
+
+    .key-white.target-rh {
+      background: linear-gradient(180deg, #FFF4DC 0%, #FFD07A 100%);
+      box-shadow: inset 0 -6px 0 #E08A1E, 0 0 0 2px rgba(255, 176, 46, 0.65);
+    }
+
+    .key-white.target-lh {
+      background: linear-gradient(180deg, #E2FAFA 0%, #8CE3E8 100%);
+      box-shadow: inset 0 -6px 0 #1B9DA3, 0 0 0 2px rgba(45, 210, 218, 0.65);
+    }
+
+    .key-black {
+      position: absolute;
+      top: 0;
+      height: 58%;
+      background: linear-gradient(180deg, #3A424C 0%, #1C2127 65%, #111519 100%);
+      border: 1px solid #0E1216;
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), inset 0 -2px 2px rgba(255, 255, 255, 0.08);
+      z-index: 4;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 5px;
+      transition: background 0.06s ease, transform 0.06s ease;
+    }
+
+    .key-black.pressed { background: linear-gradient(180deg, #525C68 0%, #2C333B 100%); transform: translateY(2px); }
+    .key-black.pressed.lh-press { background: linear-gradient(180deg, #2D7C80 0%, #16484B 100%); }
+
+    .key-black.target-rh {
+      background: linear-gradient(180deg, #E89624 0%, #B3620C 72%, #7D4104 100%);
+      box-shadow: 0 0 0 2px #FFD07A, 0 0 12px rgba(255, 184, 56, 0.72);
+    }
+
+    .key-black.target-lh {
+      background: linear-gradient(180deg, #26B5BD 0%, #14797F 72%, #0C4E52 100%);
+      box-shadow: 0 0 0 2px #8CF6FA, 0 0 12px rgba(45, 210, 218, 0.72);
+    }
+
+    .key-black.hint-pair { box-shadow: 0 0 0 2px #F2B560, 0 3px 10px rgba(242, 181, 96, 0.55); }
+
+    .key-label { font-size: 11px; font-weight: 600; color: #464E56; pointer-events: none; text-align: center; line-height: 1.15; }
+    .key-sub { font-size: 9px; color: #8A9199; pointer-events: none; margin-top: 2px; }
+    .key-middle-c-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rh); margin-bottom: 4px; pointer-events: none; }
+
+    .finger-badge {
+      position: absolute;
+      top: 64%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #DF8315;
+      color: #FFFDF9;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+      pointer-events: none;
+      z-index: 6;
+      animation: pulseBadge 1.05s ease-in-out infinite;
+    }
+
+    .key-black .finger-badge { top: 74%; width: 19px; height: 19px; font-size: 10px; }
+
+    .key-white.target-rh .finger-badge,
+    .key-white.target-lh .finger-badge,
+    .key-black.target-rh .finger-badge,
+    .key-black.target-lh .finger-badge { display: flex; }
+
+    .key-white.target-lh .finger-badge,
+    .key-black.target-lh .finger-badge { background: #1B9DA3; }
+
+    @keyframes pulseBadge {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.14); }
+    }
+
+    .footer-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 2px 4px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 25, 31, 0.56);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-head h3 { margin: 0; font-family: var(--font-serif); font-size: 19px; }
+
+    .gb-step {
+      display: flex;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 13.5px;
+    }
+
+    .gb-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #FFFDF9;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 920px) {
+      .library-grid { grid-template-columns: repeat(2, 1fr); }
+      .coach-steps { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 720px) {
+      .library-grid { grid-template-columns: 1fr; }
+      .stage1-grid { grid-template-columns: 1fr; }
+      .chord-pads-wrap { grid-template-columns: repeat(2, 1fr); }
+      .piano-row { height: 156px; }
+      .dual-mode .piano-row { height: 124px; }
+      .waterfall-wrap { height: 185px; }
+      .key-label { font-size: 10px; }
+      .imm-cue { display: none; }
+      .imm-title { max-width: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🎹</div>
+      <h1 class="brand-title">KeyFlow · 钢琴零基础私教</h1>
+      <span class="brand-badge">上传任意 MIDI · 手把手零基础教学</span>
+    </div>
+    <div class="topbar-actions">
+      <input type="file" id="midiFileInput" accept=".mid,.midi,audio/midi,audio/x-midi" class="hidden" />
+      <button id="btnImportMidiTop" class="btn btn-sm midi-accent" type="button">📂 上传 MIDI 曲谱</button>
+      <button id="btnDualMode" class="btn btn-sm" type="button" title="像库乐队一样分成上下两排键盘">🎹 iPad 双排模式</button>
+      <button id="btnGbGuide" class="btn btn-sm" type="button">📱 iPad / 库乐队指南</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Universal 4-Tab Navigation -->
+    <nav class="nav-tabs" id="navTabs" aria-label="主导航">
+      <button class="nav-tab active" data-tab="home" type="button">🏠 曲库与上传</button>
+      <button class="nav-tab" data-tab="coach" type="button">🗺️ 手把手分段教学 <span class="tab-pill" id="activeSongPill">小星星</span></button>
+      <button class="nav-tab" data-tab="bootcamp" type="button">🎹 零基础认键启蒙</button>
+      <button class="nav-tab" data-tab="free" type="button">🎵 自由弹奏</button>
+    </nav>
+
+    <!-- TAB 1: Home / Universal MIDI Upload & Starter Library -->
+    <section class="panel hub-panel" id="panelHome">
+      <div class="midi-dropzone" id="midiDropzone">
+        <h3>📂 上传任意 .mid / .midi 音乐，自动生成「零基础手把手教程」</h3>
+        <p>纯本地浏览器解析（离线与 iPad Safari 均可用，不上传服务器）· 自动拆段 · 自动白键简化 · 自动标注 1–5 指法 · 全屏沉浸瀑布流</p>
+        <button id="btnPickMidiFile" class="btn accent-rh" type="button">选择本地 .mid / .midi 文件</button>
+      </div>
+      <div class="midi-error hidden" id="midiErrorBox"></div>
+
+      <div class="recent-banner hidden" id="recentMidiBanner">
+        <span id="recentMidiText">📂 上次导入的曲目已自动保存</span>
+        <div class="control-group">
+          <button id="btnResumeRecent" class="btn btn-sm midi-accent" type="button">继续学习这首 →</button>
+          <button id="btnClearRecent" class="btn btn-sm" type="button">清除记录</button>
+        </div>
+      </div>
+
+      <div class="library-title">
+        <span>🎼 内置经典公版练习曲（零门槛直接开练，体验完整手把手教学流程）</span>
+        <span style="font-size:12px;font-weight:400;color:var(--ink-muted);">所有内置曲目与上传 MIDI 共用同一套智能拆段与指法引擎</span>
+      </div>
+      <div class="library-grid" id="libraryGrid"></div>
+    </section>
+
+    <!-- TAB 2: Universal Song Coach Hub -->
+    <section class="panel hub-panel hidden" id="panelCoach">
+      <div class="panel-head">
+        <div>
+          <h2 id="coachSongTitle">曲目教学</h2>
+          <p class="panel-tip" id="coachSongTip">选择下方任意小段，按「先听 → 右手 → 左手 → 双手」四步轻松拿下！</p>
+        </div>
+        <div class="control-group">
+          <button id="btnSwitchSong" class="btn btn-sm" type="button">🔄 换一首 / 上传 MIDI</button>
+        </div>
+      </div>
+
+      <!-- Diagnostics & Difficulty Simplifier -->
+      <div class="coach-diag-bar">
+        <div class="diag-row highlight">
+          <div class="control-group">
+            <span style="font-weight:600;">难度：</span>
+            <div class="segmented" id="diffSwitch">
+              <button type="button" data-diff="easy" class="active">🌟 极简新手版</button>
+              <button type="button" data-diff="medium">🌿 进阶双手版</button>
+              <button type="button" data-diff="full">🔥 原版完整版</button>
+            </div>
+            <button id="btnCompactRange" class="btn btn-sm active" type="button" title="将过低/过高的音折叠进 C3–C6，iPad 琴键更大更好按">缩到 C3–C6：开</button>
+          </div>
+          <span id="diffSummary" style="font-weight:500;">自动提炼主旋律单音 + 左手根音</span>
+        </div>
+
+        <div class="diag-row">
+          <div class="chip-group">
+            <span class="chip" id="statBars">0 小节</span>
+            <span class="chip" id="statNotes">0 音符</span>
+            <span class="chip" id="statBpm">96 BPM</span>
+            <span class="chip" id="statBlack">黑键 0%</span>
+          </div>
+          <div class="control-group">
+            <button id="btnAutoWhite" class="btn btn-sm accent-rh" type="button" title="自动寻找黑键最少的移调方案">✨ 一键白键简化</button>
+            <button id="btnShiftDown" class="btn btn-sm" type="button">-1</button>
+            <span id="shiftLabel" class="chip">原调 (0)</span>
+            <button id="btnShiftUp" class="btn btn-sm" type="button">+1</button>
+            <button id="btnShiftReset" class="btn btn-sm" type="button">还原</button>
+          </div>
+        </div>
+
+        <div class="tracks-row hidden" id="tracksRow"></div>
+      </div>
+
+      <!-- Auto-Segmented Learning Chapters -->
+      <div class="sections-header">
+        <span id="sectionsTitle">🗺️ 自动分段闯关地图（每次只攻克一小段，轻松无压力）</span>
+        <div class="control-group">
+          <button id="btnWholeSong" class="btn btn-sm" type="button">🎼 全曲连弹模式</button>
+          <select id="selMidiSplit" class="select-compact" aria-label="左右手拆分方式">
+            <option value="auto">分谱：智能 (双轨按轨 / 单轨按C4)</option>
+            <option value="pitch">分谱：按中央 C (C4) 拆分</option>
+          </select>
+        </div>
+      </div>
+      <div class="sections-grid" id="sectionsGrid"></div>
+
+      <!-- 4-Step Hand-by-Hand Guided Coach -->
+      <div class="coach-steps" id="coachSteps">
+        <button class="coach-step-btn step-demo" data-step="demo" type="button">
+          <strong>第 1 步 · 先听一遍 🔊</strong>
+          <span>全屏示范聆听本段旋律与节奏</span>
+        </button>
+        <button class="coach-step-btn step-rh" data-step="rh" type="button">
+          <strong>第 2 步 · 只练右手 👉</strong>
+          <span>左手自动伴奏 · 右手逐音跟弹</span>
+        </button>
+        <button class="coach-step-btn step-lh" data-step="lh" type="button">
+          <strong>第 3 步 · 只练左手 👈</strong>
+          <span>右手自动示范 · 左手稳住低音</span>
+        </button>
+        <button class="coach-step-btn step-both" data-step="both" type="button">
+          <strong>第 4 步 · 双手合奏 👐</strong>
+          <span>双手全屏通关 · 点亮本段徽章</span>
+        </button>
+      </div>
+
+      <!-- Detailed Practice Controls -->
+      <div class="controls-row">
+        <div class="control-group">
+          <div class="segmented" id="modeSwitch">
+            <button type="button" data-mode="demo">🔊 示范</button>
+            <button type="button" data-mode="wait" class="active">🎯 逐音跟弹</button>
+            <button type="button" data-mode="flow">🎵 节奏连弹</button>
+          </div>
+          <select id="selHandFilter" class="select-compact" aria-label="左右手练习模式">
+            <option value="both">👐 双手同练</option>
+            <option value="rh">👉 仅练右手</option>
+            <option value="lh">👈 仅练左手</option>
+          </select>
+          <button id="btnPlayPause" class="btn btn-sm accent-rh" type="button">▶ 开始全屏跟弹</button>
+          <button id="btnRestart" class="btn btn-sm" type="button">↺ 重头</button>
+          <button id="btnLoop" class="btn btn-sm" type="button">🔁 循环本段</button>
+          <select id="selSpeed" class="select-compact" aria-label="练习速度">
+            <option value="0.5">0.5× 极慢</option>
+            <option value="0.75" selected>0.75× 慢练</option>
+            <option value="1">1.0× 原速</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <button id="btnSustain" class="btn btn-sm active" type="button">延音 Sustain：开</button>
+          <button id="btnMetro" class="btn btn-sm" type="button">节拍器：关</button>
+          <select id="selLabels" class="select-compact" aria-label="键位标注">
+            <option value="jianpu" selected>标注：简谱 (1 2 3)</option>
+            <option value="note">标注：音名 (C D E)</option>
+            <option value="solfege">标注：唱名 (Do Re Mi)</option>
+            <option value="qwerty">标注：电脑键位</option>
+            <option value="none">标注：简洁隐藏</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bar-by-Bar Notation Strip for Active Section -->
+      <div class="notation-strip" id="notationStrip" aria-label="当前小段简谱对照"></div>
+    </section>
+
+    <!-- TAB 3: Universal Keyboard Boot Camp -->
+    <section class="panel hub-panel hidden" id="panelBootcamp">
+      <div class="panel-head">
+        <div>
+          <h2>🎹 零基础 3 分钟认键启蒙（学任何曲子前的通用基本功）</h2>
+          <p class="panel-tip">记住黑键「2+3」规律、五指编号（1拇指 ~ 5小指）和万能低音根音，之后上传任何 MIDI 都能立刻看懂！</p>
+        </div>
+        <button id="btnGotoCoachFromBoot" class="btn btn-sm accent-rh" type="button">去练曲子 →</button>
+      </div>
+      <div class="stage1-grid" id="bootcampCards">
+        <div class="challenge-card active" data-ch="0">
+          <div class="challenge-head">
+            <span>① 找「两个黑键」左边的 Do (C)</span>
+            <span class="challenge-progress" id="chProg0">0 / 3</span>
+          </div>
+          <p class="challenge-desc">钢琴黑键按「2个、3个」循环排列。请点亮键盘上 3 个 <strong>C (1 / Do)</strong>！</p>
+        </div>
+        <div class="challenge-card" data-ch="1">
+          <div class="challenge-head">
+            <span>② 顺序弹中央八度音阶</span>
+            <span class="challenge-progress" id="chProg1">0 / 8</span>
+          </div>
+          <p class="challenge-desc">从中央 C (1) 往右依次弹到高音 C (1·)，同时记住指法编号：<strong>1拇指 · 2食指 · 3中指 · 4无名指 · 5小指</strong>。</p>
+        </div>
+        <div class="challenge-card" data-ch="2">
+          <div class="challenge-head">
+            <span>③ 感受万能 4 和弦低音根音</span>
+            <span class="challenge-progress" id="chProg2">0 / 4</span>
+          </div>
+          <p class="challenge-desc">依次按下 <strong>C3 → G3 → A3 → F3</strong>（流行/古典最常见 1-5-6-4 根音），听听自动配出的温暖和声！</p>
+        </div>
+      </div>
+      <div class="stage1-banner">
+        <span id="bootcampFeedback">💡 <strong>iPad 手势小贴士：</strong>手指像轻轻握着鸡蛋那样自然微曲，用指腹轻触屏幕，手腕放松。</span>
+      </div>
+    </section>
+
+    <!-- TAB 4: Free Play & Chord Pads -->
+    <section class="panel hub-panel hidden" id="panelFree">
+      <div class="panel-head">
+        <div>
+          <h2>🎵 自由弹奏 & 万能伴奏和弦垫</h2>
+          <p class="panel-tip">左手点一下下方和弦垫片铺底，右手在白键上随意弹奏怎么都好听；也可以打开右上角「iPad 双排模式」！</p>
+        </div>
+        <div class="segmented" id="chordPaletteSwitch">
+          <button type="button" data-pal="jp" class="active">日系治愈 (4-5-6-3)</button>
+          <button type="button" data-pal="pop">温暖流行 (1-5-6-4)</button>
+        </div>
+      </div>
+      <div class="chord-pads-wrap" id="chordPads"></div>
+    </section>
+
+    <!-- Waterfall + Piano Interactive Stage -->
+    <section class="piano-stage" id="pianoStage">
+      <div class="stage-status-bar">
+        <div class="status-left">
+          <span class="cue-pill rh" id="nextCuePill">准备就绪 · 点击任意琴键试音</span>
+          <span class="cue-pill lh hidden" id="sectionCuePill">第 1 段</span>
+        </div>
+        <span class="progress-counter" id="progressCounter">指法提示：1拇指 · 2食指 · 3中指 · 4无名指 · 5小指</span>
+      </div>
+
+      <div class="waterfall-wrap hidden" id="waterfallWrap">
+        <!-- Slim Floating Immersive Control Bar -->
+        <div class="immersive-hud" id="immersiveHud">
+          <div class="imm-left">
+            <button id="btnExitImmersive" class="imm-btn exit" type="button">← 返回分段</button>
+            <span class="imm-title" id="immTitle">曲目 · 第 1 段</span>
+            <span class="imm-cue" id="immCue">先弹：1 (C4)</span>
+          </div>
+          <div class="imm-right">
+            <span class="imm-prog" id="immProg">0 / 16</span>
+            <button id="immBtnDiff" class="imm-btn active" type="button" title="切换难度：极简 / 进阶 / 原版">🌟 极简</button>
+            <button id="immBtnHand" class="imm-btn" type="button" title="切换手部：双手 / 只练右手 / 只练左手">👐 双手</button>
+            <button id="immBtnMode" class="imm-btn active" type="button" title="切换模式：逐音 / 节奏 / 示范">🎯 逐音</button>
+            <button id="immBtnSpeed" class="imm-btn" type="button" title="切换速度">0.75×</button>
+            <button id="immBtnLoop" class="imm-btn" type="button" title="单段循环">🔁</button>
+            <button id="immBtnRestart" class="imm-btn" type="button" title="重头开始">↺</button>
+            <button id="immBtnPlay" class="imm-btn" type="button" title="听提示 / 暂停">🔊 提示</button>
+            <button id="immBtnSustain" class="imm-btn active-lh" type="button" title="延音开关">延音:开</button>
+            <button id="immBtnDual" class="imm-btn" type="button" title="iPad 双排键盘">双排</button>
+          </div>
+        </div>
+
+        <canvas id="waterfallCanvas"></canvas>
+
+        <div class="completion-overlay" id="completionOverlay">
+          <div class="completion-card">
+            <h3 id="completionTitle">太棒了！本段通关 🎉</h3>
+            <p id="completionDesc">手指已经记住这段旋律啦，继续下一步吧！</p>
+            <div class="completion-actions">
+              <button id="btnCompRetry" class="btn btn-sm" type="button">↺ 再练一遍</button>
+              <button id="btnCompNext" class="btn btn-sm accent-rh" type="button">下一步 →</button>
+              <button id="btnCompExit" class="btn btn-sm hidden" type="button">返回分段地图</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="keyboard-dock" id="keyboardDock">
+        <div class="keyboard-row-label hidden" id="upperRowLabel">
+          <span>👉 上排：右手主旋律区（C4 – C6）</span>
+          <span>暖金色提示 = 右手目标键</span>
+        </div>
+        <div class="piano-row" id="pianoRowMain" role="group" aria-label="钢琴键盘"></div>
+
+        <div class="dual-cue-bar" id="dualCueBar">
+          <span id="dualSectionText">当前段落</span>
+          <span id="dualLhCue">👈 下排左手提示：等待练习开始</span>
+        </div>
+
+        <div class="keyboard-row-label hidden" id="lowerRowLabel">
+          <span>👈 下排：左手伴奏区（C3 – A4）</span>
+          <span>青绿色提示 = 左手目标键</span>
+        </div>
+        <div class="piano-row hidden" id="pianoRowLower" role="group" aria-label="左手伴奏键盘"></div>
+      </div>
+    </section>
+
+    <div class="footer-hint">
+      <span>💻 电脑键盘速弹：上排 <strong>Q-I</strong> = C5–C6 ｜ 中排 <strong>A-J</strong> = C4–B4 ｜ 下排 <strong>Z-M</strong> = C3–B3 ｜ <strong>空格</strong> 切换延音 ｜ <strong>Esc</strong> 退出全屏</span>
+      <span>🔒 所有 MIDI 均在本地浏览器解析，不上传任何服务器</span>
+    </div>
+  </main>
+
+  <!-- Universal iPad & GarageBand Guide Modal -->
+  <div class="modal-backdrop" id="gbModal" role="dialog" aria-modal="true" aria-labelledby="gbModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="gbModalTitle">📱 iPad 使用 & 库乐队（GarageBand）迁移指南</h3>
+        <button id="btnCloseGb" class="btn btn-sm" type="button">关闭</button>
+      </div>
+      <div class="gb-step">
+        <span class="gb-num">1</span>
+        <div><strong>在 iPad Safari 上直接练：</strong>打开本网页后，点击 Safari 分享按钮 → <strong>「添加到主屏幕」</strong>，即可全屏无地址栏使用；点击顶部「📂 上传 MIDI 曲谱」可直接从 iPad「文件」App 导入任意 `.mid` 曲子。</div>
+      </div>
+      <div class="gb-step">
+        <span class="gb-num">2</span>
+        <div><strong>开启 iPad 双排模式：</strong>横屏练双手时，点右上角 <strong>「🎹 iPad 双排模式」</strong>，上下两排大琴键支持多指同时触控，和苹果库乐队手感一致。</div>
+      </div>
+      <div class="gb-step">
+        <span class="gb-num">3</span>
+        <div><strong>四步吃透任何新曲子：</strong>导入 MIDI 后网页会自动帮你切分成 4～8 小节一段，并自动启用「🌟 极简新手版 + 白键简化」。每段按 <strong>先听 → 只练右手 → 只练左手 → 双手合奏</strong> 逐段点亮绿标即可！</div>
+      </div>
+      <div class="gb-step">
+        <span class="gb-num">4</span>
+        <div><strong>无缝迁移到库乐队 (GarageBand)：</strong>在网页里开启「一键白键简化」后，你的曲子会移到黑键最少的调性。打开库乐队选「古典大钢琴」→ 开启「双排键盘」与「Sustain 延音」，直接按网页里练熟的键位与指法就能弹！</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+       * 1. Music Theory & Formatting Helpers
+       * ========================================================= */
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const JIANPU_MAP = ['1', '#1', '2', '#2', '3', '4', '#4', '5', '#5', '6', '#6', '7'];
+      const SOLFEGE_MAP = ['Do', '#Do', 'Re', '#Re', 'Mi', 'Fa', '#Fa', 'Sol', '#Sol', 'La', '#La', 'Si'];
+
+      const QWERTY_TO_MIDI = {
+        KeyZ: 48, KeyX: 50, KeyC: 52, KeyV: 53, KeyB: 55, KeyN: 57, KeyM: 59,
+        KeyA: 60, KeyS: 62, KeyD: 64, KeyF: 65, KeyG: 67, KeyH: 69, KeyJ: 71,
+        KeyQ: 72, KeyW: 74, KeyE: 76, KeyR: 77, KeyT: 79, KeyY: 81, KeyU: 83, KeyI: 84
+      };
+      const MIDI_TO_QWERTY = {};
+      Object.keys(QWERTY_TO_MIDI).forEach(code => {
+        MIDI_TO_QWERTY[QWERTY_TO_MIDI[code]] = code.replace('Key', '');
+      });
+
+      function isBlackKey(midi) {
+        const pc = ((midi % 12) + 12) % 12;
+        return pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10;
+      }
+
+      function midiToNoteName(midi) {
+        const oct = Math.floor(midi / 12) - 1;
+        return NOTE_NAMES[((midi % 12) + 12) % 12] + oct;
+      }
+
+      function midiToJianpu(midi) {
+        const oct = Math.floor(midi / 12) - 1;
+        const base = JIANPU_MAP[((midi % 12) + 12) % 12];
+        if (oct <= 3) return base + '.';
+        if (oct === 5) return base + '·';
+        if (oct >= 6) return base + '··';
+        return base;
+      }
+
+      function midiToSolfege(midi) {
+        return SOLFEGE_MAP[((midi % 12) + 12) % 12];
+      }
+
+      function formatKeyText(midi, mode) {
+        if (mode === 'none') return '';
+        if (mode === 'note') return midiToNoteName(midi);
+        if (mode === 'solfege') return midiToSolfege(midi);
+        if (mode === 'qwerty') return MIDI_TO_QWERTY[midi] || '';
+        return midiToJianpu(midi);
+      }
+
+      /* =========================================================
+       * 2. Warm Acoustic Piano Audio Engine (Web Audio API)
+       * ========================================================= */
+      class PianoAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.compressor = null;
+          this.sustain = true;
+          this.activeVoices = new Map();
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.84;
+
+            this.compressor = this.ctx.createDynamicsCompressor();
+            this.compressor.threshold.value = -16;
+            this.compressor.knee.value = 18;
+            this.compressor.ratio.value = 4;
+            this.compressor.attack.value = 0.004;
+            this.compressor.release.value = 0.18;
+
+            const wetGain = this.ctx.createGain();
+            wetGain.gain.value = 0.14;
+
+            const delay1 = this.ctx.createDelay(0.5);
+            delay1.delayTime.value = 0.092;
+            const delay2 = this.ctx.createDelay(0.5);
+            delay2.delayTime.value = 0.153;
+
+            const fb1 = this.ctx.createGain(); fb1.gain.value = 0.24;
+            const fb2 = this.ctx.createGain(); fb2.gain.value = 0.20;
+
+            const roomFilter = this.ctx.createBiquadFilter();
+            roomFilter.type = 'lowpass';
+            roomFilter.frequency.value = 2200;
+
+            this.masterGain.connect(this.compressor);
+            this.masterGain.connect(roomFilter);
+            roomFilter.connect(delay1);
+            roomFilter.connect(delay2);
+            delay1.connect(fb1); fb1.connect(delay2);
+            delay2.connect(fb2); fb2.connect(delay1);
+            delay1.connect(wetGain);
+            delay2.connect(wetGain);
+            wetGain.connect(this.compressor);
+            this.compressor.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        noteOn(midi, velocity = 0.78, voiceKey = null, autoReleaseSec = null) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          const registerRatio = Math.max(0, Math.min(1, (midi - 48) / 36));
+          const decayTime = 3.3 - registerRatio * 1.4;
+
+          const voiceGain = ctx.createGain();
+          const peak = Math.min(0.46, 0.22 + velocity * 0.24);
+          voiceGain.gain.setValueAtTime(0.0001, now);
+          voiceGain.gain.linearRampToValueAtTime(peak, now + 0.006);
+          voiceGain.gain.exponentialRampToValueAtTime(peak * 0.45, now + 0.28);
+          voiceGain.gain.exponentialRampToValueAtTime(0.0008, now + decayTime);
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.min(freq * (6.8 + velocity * 1.4), 6800), now);
+          filter.frequency.exponentialRampToValueAtTime(Math.min(freq * 2.4, 1850), now + 0.45);
+          filter.Q.value = 0.7;
+
+          const oscs = [];
+          [
+            { mult: 1, type: 'triangle', gain: 0.55 },
+            { mult: 1, type: 'sine', gain: 0.45 },
+            { mult: 2, type: 'sine', gain: 0.30 },
+            { mult: 3, type: 'sine', gain: 0.11 },
+            { mult: 4, type: 'sine', gain: 0.04 }
+          ].forEach(p => {
+            if (freq * p.mult > 11000) return;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = p.type;
+            osc.frequency.setValueAtTime(freq * p.mult, now);
+            if (p.mult === 1 && p.type === 'triangle') osc.detune.setValueAtTime(1.8, now);
+            g.gain.value = p.gain;
+            osc.connect(g);
+            g.connect(filter);
+            osc.start(now);
+            oscs.push(osc);
+          });
+
+          const hammerOsc = ctx.createOscillator();
+          const hammerGain = ctx.createGain();
+          hammerOsc.type = 'triangle';
+          hammerOsc.frequency.setValueAtTime(Math.min(freq * 5.2, 3400), now);
+          hammerGain.gain.setValueAtTime(0.075 * velocity, now);
+          hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+          hammerOsc.connect(hammerGain);
+          hammerGain.connect(filter);
+          hammerOsc.start(now);
+          hammerOsc.stop(now + 0.022);
+
+          filter.connect(voiceGain);
+          voiceGain.connect(this.masterGain);
+
+          const stopAt = now + decayTime + 0.08;
+          oscs.forEach(o => o.stop(stopAt));
+
+          const voice = {
+            oscs, voiceGain, filter, stopped: false,
+            cleanupTimer: setTimeout(() => {
+              this._cleanupVoice(voice);
+              if (voiceKey && this.activeVoices.get(voiceKey) === voice) this.activeVoices.delete(voiceKey);
+            }, (decayTime + 0.15) * 1000)
+          };
+
+          if (voiceKey) {
+            const prev = this.activeVoices.get(voiceKey);
+            if (prev) this._dampVoice(prev, 0.06);
+            this.activeVoices.set(voiceKey, voice);
+          }
+
+          if (autoReleaseSec != null && !this.sustain) {
+            setTimeout(() => this._dampVoice(voice, 0.18), autoReleaseSec * 1000);
+          }
+          return voice;
+        }
+
+        noteOff(voiceKey) {
+          if (!voiceKey) return;
+          const voice = this.activeVoices.get(voiceKey);
+          if (!voice) return;
+          if (!this.sustain) {
+            this._dampVoice(voice, 0.16);
+            this.activeVoices.delete(voiceKey);
+          }
+        }
+
+        _dampVoice(voice, releaseSec) {
+          if (!voice || voice.stopped || !this.ctx) return;
+          voice.stopped = true;
+          const now = this.ctx.currentTime;
+          try {
+            voice.voiceGain.gain.cancelScheduledValues(now);
+            voice.voiceGain.gain.setValueAtTime(Math.max(0.0008, voice.voiceGain.gain.value), now);
+            voice.voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + releaseSec);
+            voice.oscs.forEach(o => { try { o.stop(now + releaseSec + 0.03); } catch (_) {} });
+          } catch (_) {}
+          clearTimeout(voice.cleanupTimer);
+          setTimeout(() => this._cleanupVoice(voice), (releaseSec + 0.06) * 1000);
+        }
+
+        _cleanupVoice(voice) {
+          try { voice.voiceGain.disconnect(); voice.filter.disconnect(); } catch (_) {}
+        }
+
+        stopAll() {
+          this.activeVoices.forEach(v => this._dampVoice(v, 0.08));
+          this.activeVoices.clear();
+        }
+
+        playClick(isAccent) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(isAccent ? 1120 : 820, now);
+          g.gain.setValueAtTime(isAccent ? 0.16 : 0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+          osc.connect(g);
+          g.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        }
+      }
+
+      /* =========================================================
+       * 3. Built-in Public-Domain Starter Classics (Normalized Model)
+       * ========================================================= */
+      function makeSongData({ id, title, composer, tag, desc, bpm, beatsPerBar = 4, rh, lh }) {
+        const rawNotes = [];
+        rh.forEach(([t, d, midi]) => rawNotes.push({ t, d, midi, vel: 0.80, trackIdx: 0, channel: 0 }));
+        lh.forEach(([t, d, midi]) => rawNotes.push({ t, d, midi, vel: 0.64, trackIdx: 1, channel: 1 }));
+        rawNotes.sort((a, b) => a.t - b.t || a.midi - b.midi);
+        const rhAvg = rh.reduce((s, x) => s + x[2], 0) / Math.max(1, rh.length);
+        const lhAvg = lh.reduce((s, x) => s + x[2], 0) / Math.max(1, lh.length);
+        const maxEnd = rawNotes.reduce((m, n) => Math.max(m, n.t + n.d), 0);
+        const totalBeats = Math.ceil(maxEnd / beatsPerBar) * beatsPerBar;
+        return {
+          id, title, composer, tag, desc, isBuiltin: true,
+          bpm, beatsPerBar,
+          tempoMap: [{ t: 0, bpm }],
+          totalBeats,
+          tracks: [
+            { idx: 0, name: '右手旋律', count: rh.length, avgMidi: rhAvg, enabled: true },
+            { idx: 1, name: '左手伴奏', count: lh.length, avgMidi: lhAvg, enabled: true }
+          ],
+          rawNotes
+        };
+      }
+
+      const BUILTIN_SONGS = [
+        makeSongData({
+          id: 'twinkle',
+          title: '小星星入门热身',
+          composer: '法国传统民谣 · 公版',
+          tag: '★☆☆ 零基础',
+          desc: '全白键 12 小节，1 分钟建立双手节奏与信心。',
+          bpm: 96,
+          beatsPerBar: 4,
+          rh: [
+            [0,1,60],[1,1,60],[2,1,67],[3,1,67], [4,1,69],[5,1,69],[6,2,67],
+            [8,1,65],[9,1,65],[10,1,64],[11,1,64], [12,1,62],[13,1,62],[14,2,60],
+            [16,1,67],[17,1,67],[18,1,65],[19,1,65], [20,1,64],[21,1,64],[22,2,62],
+            [24,1,67],[25,1,67],[26,1,65],[27,1,65], [28,1,64],[29,1,64],[30,2,62],
+            [32,1,60],[33,1,60],[34,1,67],[35,1,67], [36,1,69],[37,1,69],[38,2,67],
+            [40,1,65],[41,1,65],[42,1,64],[43,1,64], [44,1,62],[45,1,62],[46,2,60]
+          ],
+          lh: [
+            [0,4,48],[4,2,53],[6,2,48],[8,2,53],[10,2,48],[12,2,55],[14,2,48],
+            [16,2,48],[18,2,53],[20,2,48],[22,2,55],[24,2,48],[26,2,53],[28,2,48],[30,2,55],
+            [32,4,48],[36,2,53],[38,2,48],[40,2,53],[42,2,48],[44,2,55],[46,2,48]
+          ]
+        }),
+        makeSongData({
+          id: 'ode',
+          title: '欢乐颂',
+          composer: '贝多芬 · 公版',
+          tag: '★☆☆ 五指位',
+          desc: '史上最经典的五指位双手启蒙曲，全白键 16 小节。',
+          bpm: 106,
+          beatsPerBar: 4,
+          rh: [
+            [0,1,64],[1,1,64],[2,1,65],[3,1,67], [4,1,67],[5,1,65],[6,1,64],[7,1,62],
+            [8,1,60],[9,1,60],[10,1,62],[11,1,64], [12,1.5,64],[13.5,0.5,62],[14,2,62],
+            [16,1,64],[17,1,64],[18,1,65],[19,1,67], [20,1,67],[21,1,65],[22,1,64],[23,1,62],
+            [24,1,60],[25,1,60],[26,1,62],[27,1,64], [28,1.5,62],[29.5,0.5,60],[30,2,60],
+            [32,1,62],[33,1,62],[34,1,64],[35,1,60], [36,1,62],[37,0.5,64],[37.5,0.5,65],[38,1,64],[39,1,60],
+            [40,1,62],[41,0.5,64],[41.5,0.5,65],[42,1,64],[43,1,62], [44,1,60],[45,1,62],[46,2,55],
+            [48,1,64],[49,1,64],[50,1,65],[51,1,67], [52,1,67],[53,1,65],[54,1,64],[55,1,62],
+            [56,1,60],[57,1,60],[58,1,62],[59,1,64], [60,1.5,62],[61.5,0.5,60],[62,2,60]
+          ],
+          lh: [
+            [0,4,48],[4,4,55],[8,4,48],[12,4,55],
+            [16,4,48],[20,4,55],[24,4,48],[28,2,55],[30,2,48],
+            [32,4,55],[36,2,55],[38,2,48],[40,4,55],[44,2,48],[46,2,55],
+            [48,4,48],[52,4,55],[56,4,48],[60,2,55],[62,2,48]
+          ]
+        }),
+        makeSongData({
+          id: 'elise',
+          title: '致爱丽丝 (经典主题)',
+          composer: '贝多芬 · 公版',
+          tag: '★★☆ 黑键启蒙',
+          desc: '3/4 拍经典主题，带你认识人生中第一批黑键 D#5 与 G#4。',
+          bpm: 102,
+          beatsPerBar: 3,
+          rh: [
+            // Bar 1 (pickup on beat 2)
+            [2,0.5,76],[2.5,0.5,75],
+            // Bar 2
+            [3,0.5,76],[3.5,0.5,75],[4,0.5,76],[4.5,0.5,71],[5,0.5,74],[5.5,0.5,72],
+            // Bar 3
+            [6,1,69],[7.5,0.5,60],[8,0.5,64],[8.5,0.5,69],
+            // Bar 4
+            [9,1,71],[10.5,0.5,64],[11,0.5,68],[11.5,0.5,71],
+            // Bar 5
+            [12,1,72],[13.5,0.5,64],[14,0.5,76],[14.5,0.5,75],
+            // Bar 6
+            [15,0.5,76],[15.5,0.5,75],[16,0.5,76],[16.5,0.5,71],[17,0.5,74],[17.5,0.5,72],
+            // Bar 7
+            [18,1,69],[19.5,0.5,60],[20,0.5,64],[20.5,0.5,69],
+            // Bar 8
+            [21,1,71],[22.5,0.5,64],[23,0.5,72],[23.5,0.5,71],
+            // Bar 9-12 (B phrase)
+            [24,1,69],[25.5,0.5,71],[26,0.5,72],[26.5,0.5,74],
+            [27,1.5,76],[28.5,0.5,67],[29,0.5,77],[29.5,0.5,76],
+            [30,1.5,74],[31.5,0.5,65],[32,0.5,76],[32.5,0.5,74],
+            [33,1.5,72],[34.5,0.5,64],[35,0.5,74],[35.5,0.5,72],
+            // Bar 13-16 (Return)
+            [36,1.5,71],[38,0.5,76],[38.5,0.5,75],
+            [39,0.5,76],[39.5,0.5,75],[40,0.5,76],[40.5,0.5,71],[41,0.5,74],[41.5,0.5,72],
+            [42,1,69],[43.5,0.5,60],[44,0.5,64],[44.5,0.5,69],
+            [45,1,71],[46,0.5,72],[46.5,0.5,71],[47,1.5,69]
+          ],
+          lh: [
+            [6,0.5,45],[6.5,0.5,52],[7,0.5,57],
+            [9,0.5,40],[9.5,0.5,52],[10,0.5,56],
+            [12,0.5,45],[12.5,0.5,52],[13,0.5,57],
+            [18,0.5,45],[18.5,0.5,52],[19,0.5,57],
+            [21,0.5,40],[21.5,0.5,52],[22,0.5,56],
+            [24,0.5,45],[24.5,0.5,52],[25,0.5,57],
+            [27,0.5,48],[27.5,0.5,55],[28,0.5,60],
+            [30,0.5,43],[30.5,0.5,55],[31,0.5,59],
+            [33,0.5,45],[33.5,0.5,52],[34,0.5,57],
+            [36,0.5,40],[36.5,0.5,52],[37,0.5,56],
+            [42,0.5,45],[42.5,0.5,52],[43,0.5,57],
+            [45,0.5,40],[45.5,0.5,52],[47,1.5,45]
+          ]
+        }),
+        makeSongData({
+          id: 'canon',
+          title: '卡农 (C调白键浪漫版)',
+          composer: '帕赫贝尔 · 公版',
+          tag: '★★☆ 浪漫分解',
+          desc: '经典 C-G-Am-Em-F-C-F-G 和声循环，开延音超级治愈。',
+          bpm: 82,
+          beatsPerBar: 4,
+          rh: [
+            [0,2,76],[2,2,74],[4,2,72],[6,2,71],[8,2,69],[10,2,67],[12,2,69],[14,2,71],
+            [16,1,72],[17,1,76],[18,1,79],[19,1,67],[20,1,69],[21,1,72],[22,1,76],[23,1,64],
+            [24,1,65],[25,1,69],[26,1,72],[27,1,67],[28,1,69],[29,1,65],[30,1,67],[31,1,71],
+            [32,0.5,76],[32.5,0.5,72],[33,0.5,74],[33.5,0.5,76],[34,0.5,74],[34.5,0.5,71],[35,0.5,72],[35.5,0.5,74],
+            [36,0.5,72],[36.5,0.5,69],[37,0.5,71],[37.5,0.5,72],[38,0.5,71],[38.5,0.5,67],[39,0.5,69],[39.5,0.5,71],
+            [40,0.5,69],[40.5,0.5,65],[41,0.5,67],[41.5,0.5,69],[42,0.5,67],[42.5,0.5,64],[43,0.5,65],[43.5,0.5,67],
+            [44,0.5,69],[44.5,0.5,65],[45,0.5,69],[45.5,0.5,72],[46,1,71],[47,1,67],
+            [48,2,76],[50,2,74],[52,2,72],[54,2,71],[56,2,69],[58,2,67],[60,1,65],[61,1,67],[62,2,72]
+          ],
+          lh: [
+            [0,2,48],[2,2,55],[4,2,57],[6,2,52],[8,2,53],[10,2,48],[12,2,53],[14,2,55],
+            [16,1,48],[17,1,55],[18,1,55],[19,1,59],[20,1,57],[21,1,60],[22,1,52],[23,1,55],
+            [24,1,53],[25,1,57],[26,1,48],[27,1,55],[28,1,53],[29,1,57],[30,1,55],[31,1,59],
+            [32,2,48],[34,2,55],[36,2,57],[38,2,52],[40,2,53],[42,2,48],[44,2,53],[46,2,55],
+            [48,2,48],[50,2,55],[52,2,57],[54,2,52],[56,2,53],[58,2,48],[60,2,55],[62,2,48]
+          ]
+        })
+      ];
+
+      /* =========================================================
+       * 4. Pure-JS Standard MIDI File (SMF) Parser
+       * ========================================================= */
+      function decodeMidiText(bytes) {
+        try {
+          return new TextDecoder('utf-8', { fatal: false }).decode(bytes).replace(/\0/g, '').trim();
+        } catch (_) {
+          let out = '';
+          for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+          return out.replace(/\0/g, '').trim();
+        }
+      }
+
+      function parseMidiFile(arrayBuffer, fileName = '未命名曲目') {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        if (bytes.length < 14) throw new Error('文件太小，不是有效的 MIDI 文件。');
+
+        const readStr = (pos, len) => {
+          let s = '';
+          for (let i = 0; i < len && pos + i < bytes.length; i++) s += String.fromCharCode(bytes[pos + i]);
+          return s;
+        };
+        if (readStr(0, 4) !== 'MThd') {
+          throw new Error('未检测到 MIDI 文件头 (MThd)，请确认选择的是标准 .mid / .midi 文件。');
+        }
+        const headerLen = view.getUint32(4, false);
+        const numTracks = view.getUint16(10, false);
+        const division = view.getUint16(12, false);
+        if (division & 0x8000) throw new Error('暂不支持 SMPTE 时间码格式的 MIDI 文件。');
+        const ticksPerBeat = Math.max(1, division);
+
+        let offset = 8 + headerLen;
+        const rawNotes = [];
+        const tempoEvents = [{ tick: 0, bpm: 100 }];
+        const timeSigs = [{ tick: 0, num: 4, den: 4 }];
+        const trackInfos = [];
+
+        const readVLQ = (cur, end) => {
+          let val = 0, cnt = 0;
+          while (cur.pos < end && cnt < 5) {
+            const b = bytes[cur.pos++];
+            val = (val << 7) | (b & 0x7F);
+            cnt++;
+            if ((b & 0x80) === 0) break;
+          }
+          return val;
+        };
+
+        for (let trk = 0; trk < numTracks && offset + 8 <= bytes.length; trk++) {
+          const chunkId = readStr(offset, 4);
+          const chunkLen = view.getUint32(offset + 4, false);
+          offset += 8;
+          const end = Math.min(bytes.length, offset + chunkLen);
+          if (chunkId !== 'MTrk') { offset = end; continue; }
+
+          const cursor = { pos: offset };
+          let tick = 0, runningStatus = 0, trackName = '', trackNoteCount = 0, midiSum = 0;
+          const active = new Map();
+
+          while (cursor.pos < end) {
+            tick += readVLQ(cursor, end);
+            if (cursor.pos >= end) break;
+            let status = bytes[cursor.pos];
+            if (status >= 0x80) {
+              cursor.pos++;
+              if (status < 0xF0) runningStatus = status;
+            } else {
+              status = runningStatus;
+            }
+            if (!status) break;
+
+            if (status === 0xFF) {
+              if (cursor.pos >= end) break;
+              const metaType = bytes[cursor.pos++];
+              const metaLen = readVLQ(cursor, end);
+              const metaStart = cursor.pos;
+              const metaEnd = Math.min(end, metaStart + metaLen);
+              if (metaType === 0x51 && metaLen === 3 && metaStart + 3 <= end) {
+                const us = (bytes[metaStart] << 16) | (bytes[metaStart + 1] << 8) | bytes[metaStart + 2];
+                if (us > 0) tempoEvents.push({ tick, bpm: Math.max(30, Math.min(240, Math.round(60000000 / us))) });
+              } else if (metaType === 0x58 && metaLen >= 2 && metaStart + 2 <= end) {
+                const num = bytes[metaStart], den = Math.pow(2, bytes[metaStart + 1]);
+                if (num > 0 && den > 0) timeSigs.push({ tick, num, den });
+              } else if (metaType === 0x03 && !trackName && metaEnd > metaStart) {
+                trackName = decodeMidiText(bytes.subarray(metaStart, metaEnd));
+              } else if (metaType === 0x2F) {
+                cursor.pos = end;
+                break;
+              }
+              cursor.pos = metaEnd;
+              continue;
+            }
+
+            if (status === 0xF0 || status === 0xF7) {
+              const sysLen = readVLQ(cursor, end);
+              cursor.pos = Math.min(end, cursor.pos + sysLen);
+              continue;
+            }
+
+            const type = status & 0xF0;
+            const channel = status & 0x0F;
+            const needTwo = (type === 0x80 || type === 0x90 || type === 0xA0 || type === 0xB0 || type === 0xE0);
+            if (cursor.pos + (needTwo ? 2 : 1) > end) break;
+            const d1 = bytes[cursor.pos++];
+            const d2 = needTwo ? bytes[cursor.pos++] : 0;
+            if (channel === 9) continue; // Skip drum channel 10
+
+            const key = `${channel}:${d1}`;
+            if (type === 0x90 && d2 > 0) {
+              if (!active.has(key)) active.set(key, []);
+              active.get(key).push({ tick, vel: d2 / 127 });
+            } else if (type === 0x80 || (type === 0x90 && d2 === 0)) {
+              const stack = active.get(key);
+              if (stack && stack.length > 0) {
+                const startEv = stack.shift();
+                const startBeat = startEv.tick / ticksPerBeat;
+                const durBeat = Math.max(0.08, Math.min(16, (tick - startEv.tick) / ticksPerBeat));
+                if (d1 >= 21 && d1 <= 108) {
+                  rawNotes.push({
+                    t: +startBeat.toFixed(4),
+                    d: +durBeat.toFixed(4),
+                    midi: d1,
+                    vel: Math.max(0.28, Math.min(0.98, 0.25 + startEv.vel * 0.72)),
+                    trackIdx: trk,
+                    channel
+                  });
+                  trackNoteCount++;
+                  midiSum += d1;
+                }
+              }
+            }
+          }
+
+          active.forEach((stack, key) => {
+            const [chStr, mStr] = key.split(':');
+            const channel = Number(chStr), midi = Number(mStr);
+            stack.forEach(startEv => {
+              if (midi >= 21 && midi <= 108) {
+                rawNotes.push({
+                  t: +(startEv.tick / ticksPerBeat).toFixed(4),
+                  d: 0.5,
+                  midi,
+                  vel: Math.max(0.28, Math.min(0.95, 0.25 + startEv.vel * 0.7)),
+                  trackIdx: trk,
+                  channel
+                });
+                trackNoteCount++;
+                midiSum += midi;
+              }
+            });
+          });
+
+          if (trackNoteCount > 0) {
+            trackInfos.push({
+              idx: trk,
+              name: trackName || `音轨 ${trk + 1}`,
+              count: trackNoteCount,
+              avgMidi: midiSum / trackNoteCount,
+              enabled: true
+            });
+          }
+          offset = end;
+        }
+
+        if (rawNotes.length === 0) throw new Error('这个 MIDI 文件里没有检测到可弹奏的钢琴音符。');
+
+        rawNotes.sort((a, b) => a.t - b.t || a.midi - b.midi);
+        const firstBeat = rawNotes[0].t;
+        const trimOffset = firstBeat >= 1 ? Math.floor(firstBeat) : 0;
+
+        const deduped = [];
+        const lastByMidi = new Map();
+        rawNotes.forEach(n => {
+          const nt = +(n.t - trimOffset).toFixed(4);
+          const prev = lastByMidi.get(n.midi);
+          if (prev !== undefined && nt - prev < 0.025) return;
+          lastByMidi.set(n.midi, nt);
+          deduped.push({ ...n, t: nt });
+        });
+
+        tempoEvents.sort((a, b) => a.tick - b.tick);
+        const tempoMap = [];
+        tempoEvents.forEach(ev => {
+          const beat = Math.max(0, ev.tick / ticksPerBeat - trimOffset);
+          if (tempoMap.length && Math.abs(tempoMap[tempoMap.length - 1].t - beat) < 0.01) {
+            tempoMap[tempoMap.length - 1].bpm = ev.bpm;
+          } else {
+            tempoMap.push({ t: +beat.toFixed(4), bpm: ev.bpm });
+          }
+        });
+        if (!tempoMap.length || tempoMap[0].t > 0) {
+          tempoMap.unshift({ t: 0, bpm: tempoMap[0] ? tempoMap[0].bpm : 100 });
+        }
+
+        const ts0 = timeSigs[0] || { num: 4, den: 4 };
+        const beatsPerBar = Math.max(2, Math.min(12, Math.round(ts0.num * (4 / ts0.den))));
+        const maxEnd = deduped.reduce((mx, n) => Math.max(mx, n.t + n.d), 0);
+        const totalBeats = Math.ceil(maxEnd / beatsPerBar) * beatsPerBar;
+        const cleanTitle = fileName.replace(/\.(mid|midi)$/i, '');
+
+        return {
+          id: `midi:${cleanTitle}:${deduped.length}`,
+          title: cleanTitle,
+          composer: '本地导入 MIDI',
+          isBuiltin: false,
+          bpm: tempoMap[0].bpm,
+          tempoMap,
+          beatsPerBar,
+          totalBeats,
+          tracks: trackInfos,
+          rawNotes: deduped
+        };
+      }
+
+      /* =========================================================
+       * 5. Universal Pedagogical Intelligence:
+       *    White-Key Optimizer, 3-Tier Simplifier, Auto-Fingering, Auto-Segmenter
+       * ========================================================= */
+      function computeOptimalWhiteShift(notes) {
+        if (!notes || !notes.length) return { shift: 0, beforePct: 0, afterPct: 0 };
+        const countBlack = s => notes.reduce((acc, n) => acc + (isBlackKey(n.midi + s) ? 1 : 0), 0);
+        const beforeCount = countBlack(0);
+        let bestShift = 0, bestCount = beforeCount;
+        for (let s = -6; s <= 5; s++) {
+          if (s === 0) continue;
+          const c = countBlack(s);
+          if (c < bestCount || (c === bestCount && Math.abs(s) < Math.abs(bestShift))) {
+            bestCount = c;
+            bestShift = s;
+          }
+        }
+        return {
+          shift: bestShift,
+          beforePct: Math.round((beforeCount / notes.length) * 100),
+          afterPct: Math.round((bestCount / notes.length) * 100)
+        };
+      }
+
+      function foldMidiToRange(midi, minAllowed, maxAllowed) {
+        let m = midi;
+        while (m < minAllowed) m += 12;
+        while (m > maxAllowed) m -= 12;
+        return Math.max(21, Math.min(108, m));
+      }
+
+      function simplifyHandNotes(rawList, hand, difficulty, beatsPerBar) {
+        if (!rawList.length || difficulty === 'full') return rawList;
+        const sorted = [...rawList].sort((a, b) => a.t - b.t || (hand === 'rh' ? b.midi - a.midi : a.midi - b.midi));
+
+        if (hand === 'rh') {
+          const minGap = difficulty === 'easy' ? 0.46 : 0.23;
+          const out = [];
+          let i = 0;
+          while (i < sorted.length) {
+            const winStart = sorted[i].t;
+            let best = sorted[i];
+            i++;
+            while (i < sorted.length && sorted[i].t - winStart < minGap) {
+              if (sorted[i].midi > best.midi) best = sorted[i];
+              i++;
+            }
+            out.push({ ...best, t: winStart });
+          }
+          for (let j = 0; j < out.length; j++) {
+            const nextT = j + 1 < out.length ? out[j + 1].t : out[j].t + out[j].d;
+            const maxD = Math.max(0.25, nextT - out[j].t);
+            out[j].d = +Math.max(0.25, Math.min(out[j].d, maxD, 4.0)).toFixed(3);
+          }
+          return out;
+        }
+
+        const slotsPerBar = difficulty === 'easy' ? 1 : 2;
+        const slotLen = beatsPerBar / slotsPerBar;
+        const bySlot = new Map();
+        sorted.forEach(n => {
+          const slotIdx = Math.floor(n.t / slotLen);
+          const cur = bySlot.get(slotIdx);
+          if (!cur) {
+            bySlot.set(slotIdx, n);
+          } else {
+            const slotStart = slotIdx * slotLen;
+            const curDist = cur.t - slotStart;
+            const newDist = n.t - slotStart;
+            if (Math.abs(newDist - curDist) < 0.25) {
+              if (n.midi < cur.midi) bySlot.set(slotIdx, n);
+            } else if (newDist < curDist) {
+              bySlot.set(slotIdx, n);
+            }
+          }
+        });
+        const out = [];
+        [...bySlot.keys()].sort((a, b) => a - b).forEach(slotIdx => {
+          const n = bySlot.get(slotIdx);
+          out.push({ ...n, t: +(slotIdx * slotLen).toFixed(3), d: +Math.max(0.8, slotLen * 0.96).toFixed(3) });
+        });
+        return out;
+      }
+
+      function assignErgonomicFingering(handNotes, hand) {
+        if (!handNotes || !handNotes.length) return;
+        const sorted = [...handNotes].sort((a, b) => a.t - b.t || (hand === 'rh' ? a.midi - b.midi : b.midi - a.midi));
+
+        // Group simultaneous chord clusters within 0.04 beats
+        const clusters = [];
+        sorted.forEach(n => {
+          const last = clusters[clusters.length - 1];
+          if (last && Math.abs(last.t - n.t) < 0.04) {
+            last.items.push(n);
+          } else {
+            clusters.push({ t: n.t, items: [n] });
+          }
+        });
+
+        let prevMidi = null;
+        let prevFinger = hand === 'rh' ? 2 : 3;
+        let prevT = -999;
+        let anchor = hand === 'rh' ? 60 : 57; // RH thumbPos (lowest); LH thumbPos (highest)
+
+        const clampF = f => Math.max(1, Math.min(5, Math.round(Number.isFinite(f) ? f : 2)));
+
+        clusters.forEach((cl, cIdx) => {
+          const items = cl.items;
+          if (items.length >= 2) {
+            // Chord: assign distinct fingers from low->high (RH 1..5) or high->low (LH 1..5)
+            const ordered = [...items].sort((a, b) => hand === 'rh' ? a.midi - b.midi : b.midi - a.midi);
+            const span = Math.abs(ordered[ordered.length - 1].midi - ordered[0].midi);
+            ordered.forEach((n, idx) => {
+              if (ordered.length === 2) {
+                n.finger = idx === 0 ? (span >= 7 ? 1 : 2) : (span >= 7 ? 5 : 4);
+              } else {
+                const ratio = idx / (ordered.length - 1);
+                n.finger = clampF(1 + ratio * 4);
+              }
+            });
+            prevMidi = ordered[ordered.length - 1].midi;
+            prevFinger = ordered[ordered.length - 1].finger;
+            prevT = cl.t;
+            anchor = ordered[0].midi;
+            return;
+          }
+
+          const n = items[0];
+          const isNewPhrase = prevMidi === null || (cl.t - prevT) > 2.5;
+          if (isNewPhrase) {
+            // Look ahead over next 4 single notes to center the 5-finger hand comfortably
+            const winMidis = [];
+            for (let k = cIdx; k < Math.min(clusters.length, cIdx + 5); k++) {
+              winMidis.push(clusters[k].items[0].midi);
+            }
+            const minM = Math.min(...winMidis);
+            const maxM = Math.max(...winMidis);
+            anchor = hand === 'rh' ? minM : maxM;
+          }
+
+          const diff = prevMidi !== null ? (n.midi - prevMidi) : 0;
+          let finger;
+
+          if (!isNewPhrase && diff === 0) {
+            finger = prevFinger;
+          } else if (hand === 'rh') {
+            const rel = n.midi - anchor;
+            if (rel >= 0 && rel <= 8) {
+              finger = clampF(1 + Math.round((rel / 8) * 4));
+              if (finger === 1 && isBlackKey(n.midi) && rel <= 6) finger = 2;
+              if (!isNewPhrase && finger === prevFinger && diff !== 0) {
+                finger = clampF(prevFinger + (diff > 0 ? 1 : -1));
+              }
+            } else if (Math.abs(diff) >= 10) {
+              finger = diff > 0 ? 5 : 1;
+              anchor = diff > 0 ? n.midi - 7 : n.midi;
+            } else if (rel > 8) {
+              // Smooth thumb-under ascending
+              finger = isBlackKey(n.midi) ? 2 : 1;
+              anchor = n.midi - (finger === 2 ? 2 : 0);
+            } else {
+              // Descending past thumb -> cross 3rd finger over
+              finger = 3;
+              anchor = n.midi - 4;
+            }
+          } else {
+            // Left hand: thumb (1) is highest, pinky (5) is lowest
+            const rel = anchor - n.midi;
+            if (rel >= 0 && rel <= 8) {
+              finger = clampF(1 + Math.round((rel / 8) * 4));
+              if (finger === 1 && isBlackKey(n.midi) && rel <= 6) finger = 2;
+              if (!isNewPhrase && finger === prevFinger && diff !== 0) {
+                finger = clampF(prevFinger + (diff < 0 ? 1 : -1));
+              }
+            } else if (Math.abs(diff) >= 10) {
+              finger = diff < 0 ? 5 : 1;
+              anchor = diff < 0 ? n.midi + 7 : n.midi;
+            } else if (rel > 8) {
+              finger = isBlackKey(n.midi) ? 2 : 1;
+              anchor = n.midi + (finger === 2 ? 2 : 0);
+            } else {
+              finger = 3;
+              anchor = n.midi + 4;
+            }
+          }
+
+          n.finger = clampF(finger);
+          prevMidi = n.midi;
+          prevFinger = n.finger;
+          prevT = cl.t;
+        });
+      }
+
+      function buildSongSequence(songData, opts) {
+        const {
+          shift = 0,
+          splitMode = 'auto',
+          enabledTracks,
+          difficulty = 'easy',
+          compactRange = true
+        } = opts;
+        const activeTracks = songData.tracks.filter(t => !enabledTracks || enabledTracks.has(t.idx));
+        const activeIds = new Set(activeTracks.map(t => t.idx));
+
+        let rhTrackIdx = null, lhTrackIdx = null;
+        if (splitMode === 'auto' && activeTracks.length === 2) {
+          const sorted = [...activeTracks].sort((a, b) => a.avgMidi - b.avgMidi);
+          lhTrackIdx = sorted[0].idx;
+          rhTrackIdx = sorted[1].idx;
+        }
+
+        const rawRh = [];
+        const rawLh = [];
+        let origCount = 0;
+
+        songData.rawNotes.forEach(n => {
+          if (!activeIds.has(n.trackIdx)) return;
+          origCount++;
+          const shiftedMidi = Math.max(21, Math.min(108, n.midi + shift));
+          let hand = shiftedMidi < 60 ? 'lh' : 'rh';
+          if (rhTrackIdx !== null && lhTrackIdx !== null) {
+            hand = n.trackIdx === lhTrackIdx ? 'lh' : 'rh';
+          }
+          const finalMidi = compactRange
+            ? (hand === 'lh' ? foldMidiToRange(shiftedMidi, 48, 59) : foldMidiToRange(shiftedMidi, 60, 84))
+            : shiftedMidi;
+          const item = {
+            t: n.t, d: n.d, midi: finalMidi, hand, vel: n.vel, trackIdx: n.trackIdx, finger: 2
+          };
+          if (hand === 'lh') rawLh.push(item);
+          else rawRh.push(item);
+        });
+
+        const beatsPerBar = songData.beatsPerBar || 4;
+        const finalRh = simplifyHandNotes(rawRh, 'rh', difficulty, beatsPerBar);
+        const finalLh = simplifyHandNotes(rawLh, 'lh', difficulty, beatsPerBar);
+
+        assignErgonomicFingering(finalRh, 'rh');
+        assignErgonomicFingering(finalLh, 'lh');
+
+        const notes = [...finalRh, ...finalLh];
+        let blackCount = 0, minMidi = 127, maxMidi = 0;
+        notes.forEach(n => {
+          if (isBlackKey(n.midi)) blackCount++;
+          if (n.midi < minMidi) minMidi = n.midi;
+          if (n.midi > maxMidi) maxMidi = n.midi;
+        });
+
+        notes.sort((a, b) => a.t - b.t || (a.hand === 'lh' ? -1 : 1) || a.midi - b.midi);
+        const maxEnd = notes.reduce((mx, n) => Math.max(mx, n.t + n.d), 0);
+        const totalBeats = Math.max(beatsPerBar, Math.ceil(maxEnd / beatsPerBar) * beatsPerBar);
+
+        return {
+          id: songData.id,
+          title: songData.title,
+          isCustomMidi: !songData.isBuiltin,
+          difficulty,
+          origCount,
+          bpm: songData.bpm,
+          tempoMap: songData.tempoMap,
+          beatsPerBar,
+          totalBeats,
+          notes,
+          blackPct: notes.length ? Math.round((blackCount / notes.length) * 100) : 0,
+          minMidi: notes.length ? minMidi : 48,
+          maxMidi: notes.length ? maxMidi : 84
+        };
+      }
+
+      function autoSegmentSong(seq) {
+        const bpb = seq.beatsPerBar || 4;
+        const totalBars = Math.max(1, Math.ceil(seq.totalBeats / bpb));
+        const barsPerSec = totalBars <= 24 ? 4 : 8;
+        const sections = [];
+
+        for (let sb = 0; sb < totalBars; sb += barsPerSec) {
+          const eb = Math.min(totalBars, sb + barsPerSec);
+          const startBeat = sb * bpb;
+          const endBeat = eb * bpb;
+          const secNotes = seq.notes.filter(n => n.t >= startBeat - 0.001 && n.t < endBeat - 0.001);
+          const rhNotes = secNotes.filter(n => n.hand === 'rh');
+          const density = secNotes.length / Math.max(1, eb - sb);
+          const avgPitch = rhNotes.length
+            ? rhNotes.reduce((s, n) => s + n.midi, 0) / rhNotes.length
+            : 64;
+          const blackCnt = secNotes.filter(n => isBlackKey(n.midi)).length;
+          const blackPct = secNotes.length ? Math.round((blackCnt / secNotes.length) * 100) : 0;
+
+          let stars = 1;
+          if (density >= 7 || blackPct >= 20) stars = 2;
+          if (density >= 12 || blackPct >= 40) stars = 3;
+
+          sections.push({
+            idx: sections.length,
+            startBar: sb,
+            endBar: eb,
+            startBeat,
+            endBeat,
+            noteCount: secNotes.length,
+            density,
+            avgPitch,
+            blackPct,
+            stars,
+            energy: density * 1.4 + (avgPitch - 60) * 0.45,
+            tag: ''
+          });
+        }
+
+        if (sections.length >= 1) sections[0].tag = '引子/起句';
+        if (sections.length >= 3) {
+          sections[sections.length - 1].tag = '尾声';
+          // Identify climax section(s) by highest combined density & high pitch
+          let bestIdx = 1;
+          for (let i = 1; i < sections.length - 1; i++) {
+            if (sections[i].energy > sections[bestIdx].energy) bestIdx = i;
+          }
+          sections[bestIdx].tag = '🔥 高潮段';
+        }
+        return sections;
+      }
+
+      /* =========================================================
+       * 6. LocalStorage Persistence (Safe with try/catch)
+       * ========================================================= */
+      const LS_PROGRESS = 'keyflow_progress_v1';
+      const LS_LAST_MIDI = 'keyflow_last_midi_v1';
+
+      function loadProgressMap() {
+        try { return JSON.parse(localStorage.getItem(LS_PROGRESS) || '{}') || {}; }
+        catch (_) { return {}; }
+      }
+
+      function saveSectionMastery(songId, secIdx, handMode) {
+        try {
+          const map = loadProgressMap();
+          if (!map[songId]) map[songId] = {};
+          const key = secIdx === null ? 'full' : String(secIdx);
+          if (!map[songId][key]) map[songId][key] = {};
+          map[songId][key][handMode] = true;
+          localStorage.setItem(LS_PROGRESS, JSON.stringify(map));
+        } catch (_) {}
+      }
+
+      function getSectionMastery(songId, secIdx) {
+        const map = loadProgressMap();
+        const key = secIdx === null ? 'full' : String(secIdx);
+        return (map[songId] && map[songId][key]) || {};
+      }
+
+      function saveLastMidi(parsed) {
+        try {
+          const json = JSON.stringify(parsed);
+          if (json.length < 600000) localStorage.setItem(LS_LAST_MIDI, json);
+        } catch (_) {}
+      }
+
+      function loadLastMidi() {
+        try {
+          const raw = localStorage.getItem(LS_LAST_MIDI);
+          if (!raw) return null;
+          const obj = JSON.parse(raw);
+          return obj && Array.isArray(obj.rawNotes) && obj.rawNotes.length ? obj : null;
+        } catch (_) { return null; }
+      }
+
+      /* =========================================================
+       * 7. Application State & DOM Refs
+       * ========================================================= */
+      const audio = new PianoAudioEngine();
+
+      const state = {
+        tab: 'home',           // 'home' | 'coach' | 'bootcamp' | 'free'
+        songData: BUILTIN_SONGS[0],
+        difficulty: 'easy',    // 'easy' | 'medium' | 'full'
+        compactRange: true,
+        shift: 0,
+        splitMode: 'auto',
+        enabledTracks: new Set([0, 1]),
+
+        seq: null,
+        sections: [],
+        activeSectionIdx: 0,   // null = whole song, 0..N-1 = specific chapter
+
+        mode: 'wait',          // 'demo' | 'wait' | 'flow' | 'free'
+        handFilter: 'both',    // 'both' | 'rh' | 'lh'
+        speed: 0.75,
+        loop: false,
+        metronome: false,
+        labelMode: 'jianpu',
+        dualMode: false,
+        immersive: false,
+
+        // Section-scoped steps
+        allSteps: [],
+        steps: [],             // steps strictly within active [rangeStartBeat, rangeEndBeat]
+        rangeStartBeat: 0,
+        rangeEndBeat: 16,
+        stepIdx: 0,
+        stepSatisfied: new Set(),
+        isPlaying: false,
+        playBeat: 0,
+        lastFrameTime: 0,
+        triggeredNoteIndices: new Set(),
+        lastMetroBeat: -1,
+        waitPaused: false,
+
+        // Bootcamp state
+        chIndex: 0,
+        ch0Found: new Set(),
+        ch1Idx: 0,
+        ch2Idx: 0,
+
+        // Free play chord palette
+        freePalette: 'jp',
+
+        // Visual & Input
+        hitEffects: [],
+        activePointers: new Map(),
+        activeKeyboard: new Map(),
+        autoLitKeys: new Map()
+      };
+
+      const CH0_TARGETS = [48, 60, 72];
+      const CH1_SCALE = [60, 62, 64, 65, 67, 69, 71, 72];
+      const CH2_BASS = [
+        { midi: 48, shimmer: [64, 67, 72], name: 'C3 (1.) · C 大和弦' },
+        { midi: 55, shimmer: [67, 71, 74], name: 'G3 (5.) · G 大和弦' },
+        { midi: 57, shimmer: [69, 72, 76], name: 'A3 (6.) · Am 小和弦' },
+        { midi: 53, shimmer: [69, 72, 77], name: 'F3 (4.) · F 大和弦' }
+      ];
+
+      const FREE_PALETTES = {
+        jp: [
+          { name: 'Fmaj7', desc: '左手 F3 + C4 · 温柔起句', notes: [53, 60, 64, 69] },
+          { name: 'G6',    desc: '左手 G3 + D4 · 情绪推进', notes: [55, 62, 64, 67] },
+          { name: 'Am7',   desc: '左手 A3 + E4 · 忧郁主调', notes: [57, 64, 67, 72] },
+          { name: 'Em7',   desc: '左手 E3 + B3 · 空灵回响', notes: [52, 59, 62, 67] }
+        ],
+        pop: [
+          { name: 'C',     desc: '左手 C3 + G3 · 明亮起句', notes: [48, 55, 64, 67] },
+          { name: 'G',     desc: '左手 G3 + D4 · 推进展开', notes: [55, 62, 67, 71] },
+          { name: 'Am',    desc: '左手 A3 + E4 · 抒情转折', notes: [57, 64, 69, 72] },
+          { name: 'F',     desc: '左手 F3 + C4 · 温暖铺垫', notes: [53, 60, 65, 69] }
+        ]
+      };
+
+      const $ = id => document.getElementById(id);
+      const els = {
+        navTabs: $('navTabs'),
+        activeSongPill: $('activeSongPill'),
+        panelHome: $('panelHome'),
+        panelCoach: $('panelCoach'),
+        panelBootcamp: $('panelBootcamp'),
+        panelFree: $('panelFree'),
+        midiFileInput: $('midiFileInput'),
+        btnImportMidiTop: $('btnImportMidiTop'),
+        midiDropzone: $('midiDropzone'),
+        btnPickMidiFile: $('btnPickMidiFile'),
+        midiErrorBox: $('midiErrorBox'),
+        recentMidiBanner: $('recentMidiBanner'),
+        recentMidiText: $('recentMidiText'),
+        btnResumeRecent: $('btnResumeRecent'),
+        btnClearRecent: $('btnClearRecent'),
+        libraryGrid: $('libraryGrid'),
+        coachSongTitle: $('coachSongTitle'),
+        coachSongTip: $('coachSongTip'),
+        btnSwitchSong: $('btnSwitchSong'),
+        diffSwitch: $('diffSwitch'),
+        btnCompactRange: $('btnCompactRange'),
+        diffSummary: $('diffSummary'),
+        statBars: $('statBars'),
+        statNotes: $('statNotes'),
+        statBpm: $('statBpm'),
+        statBlack: $('statBlack'),
+        btnAutoWhite: $('btnAutoWhite'),
+        btnShiftDown: $('btnShiftDown'),
+        shiftLabel: $('shiftLabel'),
+        btnShiftUp: $('btnShiftUp'),
+        btnShiftReset: $('btnShiftReset'),
+        tracksRow: $('tracksRow'),
+        sectionsTitle: $('sectionsTitle'),
+        btnWholeSong: $('btnWholeSong'),
+        selMidiSplit: $('selMidiSplit'),
+        sectionsGrid: $('sectionsGrid'),
+        coachSteps: $('coachSteps'),
+        modeSwitch: $('modeSwitch'),
+        selHandFilter: $('selHandFilter'),
+        btnPlayPause: $('btnPlayPause'),
+        btnRestart: $('btnRestart'),
+        btnLoop: $('btnLoop'),
+        selSpeed: $('selSpeed'),
+        btnSustain: $('btnSustain'),
+        btnMetro: $('btnMetro'),
+        selLabels: $('selLabels'),
+        notationStrip: $('notationStrip'),
+        bootcampCards: $('bootcampCards'),
+        bootcampFeedback: $('bootcampFeedback'),
+        btnGotoCoachFromBoot: $('btnGotoCoachFromBoot'),
+        chordPaletteSwitch: $('chordPaletteSwitch'),
+        chordPads: $('chordPads'),
+        pianoStage: $('pianoStage'),
+        nextCuePill: $('nextCuePill'),
+        sectionCuePill: $('sectionCuePill'),
+        progressCounter: $('progressCounter'),
+        waterfallWrap: $('waterfallWrap'),
+        waterfallCanvas: $('waterfallCanvas'),
+        immersiveHud: $('immersiveHud'),
+        btnExitImmersive: $('btnExitImmersive'),
+        immTitle: $('immTitle'),
+        immCue: $('immCue'),
+        immProg: $('immProg'),
+        immBtnDiff: $('immBtnDiff'),
+        immBtnHand: $('immBtnHand'),
+        immBtnMode: $('immBtnMode'),
+        immBtnSpeed: $('immBtnSpeed'),
+        immBtnLoop: $('immBtnLoop'),
+        immBtnRestart: $('immBtnRestart'),
+        immBtnPlay: $('immBtnPlay'),
+        immBtnSustain: $('immBtnSustain'),
+        immBtnDual: $('immBtnDual'),
+        completionOverlay: $('completionOverlay'),
+        completionTitle: $('completionTitle'),
+        completionDesc: $('completionDesc'),
+        btnCompRetry: $('btnCompRetry'),
+        btnCompNext: $('btnCompNext'),
+        btnCompExit: $('btnCompExit'),
+        keyboardDock: $('keyboardDock'),
+        pianoRowMain: $('pianoRowMain'),
+        pianoRowLower: $('pianoRowLower'),
+        upperRowLabel: $('upperRowLabel'),
+        lowerRowLabel: $('lowerRowLabel'),
+        dualCueBar: $('dualCueBar'),
+        dualSectionText: $('dualSectionText'),
+        dualLhCue: $('dualLhCue'),
+        btnDualMode: $('btnDualMode'),
+        btnGbGuide: $('btnGbGuide'),
+        gbModal: $('gbModal'),
+        btnCloseGb: $('btnCloseGb')
+      };
+
+      /* =========================================================
+       * 8. Piano Keyboard Rendering & Measurement
+       * ========================================================= */
+      let keyRectsCache = new Map();
+
+      function buildKeyboardRow(container, startMidi, endMidi, rowRole) {
+        container.innerHTML = '';
+        const whiteMidis = [];
+        for (let m = startMidi; m <= endMidi; m++) {
+          if (!isBlackKey(m)) whiteMidis.push(m);
+        }
+        const totalWhites = whiteMidis.length;
+        const whiteIndexMap = new Map();
+        whiteMidis.forEach((m, i) => whiteIndexMap.set(m, i));
+
+        whiteMidis.forEach(midi => {
+          const el = document.createElement('div');
+          el.className = 'key-white';
+          el.dataset.midi = String(midi);
+          el.dataset.row = rowRole;
+
+          const badge = document.createElement('span');
+          badge.className = 'finger-badge';
+          el.appendChild(badge);
+
+          if (midi === 60) {
+            const dot = document.createElement('span');
+            dot.className = 'key-middle-c-dot';
+            dot.title = '中央 C (C4)';
+            el.appendChild(dot);
+          }
+
+          const lbl = document.createElement('span');
+          lbl.className = 'key-label';
+          el.appendChild(lbl);
+
+          const sub = document.createElement('span');
+          sub.className = 'key-sub';
+          el.appendChild(sub);
+
+          container.appendChild(el);
+        });
+
+        const whiteWidthPct = 100 / totalWhites;
+        const blackWidthPct = whiteWidthPct * 0.62;
+        for (let midi = startMidi; midi <= endMidi; midi++) {
+          if (!isBlackKey(midi)) continue;
+          const prevWhiteIdx = whiteIndexMap.get(midi - 1);
+          if (prevWhiteIdx === undefined) continue;
+          const el = document.createElement('div');
+          el.className = 'key-black';
+          el.dataset.midi = String(midi);
+          el.dataset.row = rowRole;
+          el.style.width = blackWidthPct + '%';
+          el.style.left = ((prevWhiteIdx + 1) * whiteWidthPct - blackWidthPct / 2) + '%';
+          const badge = document.createElement('span');
+          badge.className = 'finger-badge';
+          el.appendChild(badge);
+          container.appendChild(el);
+        }
+      }
+
+      function getActiveKeyboardRanges() {
+        if (state.tab === 'coach' && state.seq) {
+          const minOct = Math.max(24, Math.floor(state.seq.minMidi / 12) * 12);
+          const maxOct = Math.min(96, Math.ceil(state.seq.maxMidi / 12) * 12);
+          const singleStart = Math.max(24, Math.min(48, minOct));
+          const singleEnd = Math.min(96, Math.max(84, maxOct));
+          const upperEnd = Math.min(96, Math.max(84, maxOct));
+          const lowerStart = Math.max(24, Math.min(48, minOct));
+          return {
+            single: [singleStart, singleEnd],
+            upper: [60, upperEnd],
+            lower: [lowerStart, 69]
+          };
+        }
+        return { single: [48, 84], upper: [60, 84], lower: [48, 69] };
+      }
+
+      function scheduleRemeasure() {
+        requestAnimationFrame(() => {
+          measureWaterfallAndKeys();
+          if (state.tab === 'coach' && state.seq) drawWaterfall(performance.now());
+        });
+        setTimeout(() => {
+          measureWaterfallAndKeys();
+          if (state.tab === 'coach' && state.seq) drawWaterfall(performance.now());
+        }, 65);
+      }
+
+      function renderKeyboards() {
+        els.keyboardDock.classList.toggle('dual-mode', state.dualMode);
+        const ranges = getActiveKeyboardRanges();
+        if (state.dualMode) {
+          els.upperRowLabel.classList.remove('hidden');
+          els.lowerRowLabel.classList.remove('hidden');
+          els.pianoRowLower.classList.remove('hidden');
+          els.upperRowLabel.firstElementChild.textContent = `👉 上排：右手主旋律区（${midiToNoteName(ranges.upper[0])} – ${midiToNoteName(ranges.upper[1])}）`;
+          els.lowerRowLabel.firstElementChild.textContent = `👈 下排：左手伴奏区（${midiToNoteName(ranges.lower[0])} – ${midiToNoteName(ranges.lower[1])}）`;
+          buildKeyboardRow(els.pianoRowMain, ranges.upper[0], ranges.upper[1], 'upper');
+          buildKeyboardRow(els.pianoRowLower, ranges.lower[0], ranges.lower[1], 'lower');
+        } else {
+          els.upperRowLabel.classList.add('hidden');
+          els.lowerRowLabel.classList.add('hidden');
+          els.pianoRowLower.classList.add('hidden');
+          els.pianoRowLower.innerHTML = '';
+          buildKeyboardRow(els.pianoRowMain, ranges.single[0], ranges.single[1], 'single');
+        }
+        updateKeyLabels();
+        refreshKeyHighlights();
+        scheduleRemeasure();
+      }
+
+      function updateKeyLabels() {
+        els.keyboardDock.querySelectorAll('.key-white').forEach(el => {
+          const midi = Number(el.dataset.midi);
+          const lbl = el.querySelector('.key-label');
+          const sub = el.querySelector('.key-sub');
+          if (!lbl || !sub) return;
+          lbl.textContent = formatKeyText(midi, state.labelMode);
+          if (state.labelMode === 'jianpu') {
+            sub.textContent = midi === 60 ? '中央C' : midiToNoteName(midi);
+          } else if (state.labelMode === 'note') {
+            sub.textContent = midi === 60 ? '中央C' : midiToJianpu(midi);
+          } else if (state.labelMode === 'solfege') {
+            sub.textContent = midiToNoteName(midi);
+          } else if (state.labelMode === 'qwerty') {
+            sub.textContent = midiToJianpu(midi);
+          } else {
+            sub.textContent = midi === 60 ? 'C4' : '';
+          }
+        });
+      }
+
+      function measureWaterfallAndKeys() {
+        const canvas = els.waterfallCanvas;
+        const wrap = els.waterfallWrap;
+        if (!canvas || !wrap || wrap.classList.contains('hidden')) return;
+        const rect = wrap.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        keyRectsCache.clear();
+        els.pianoRowMain.querySelectorAll('[data-midi]').forEach(el => {
+          const kr = el.getBoundingClientRect();
+          const midi = Number(el.dataset.midi);
+          keyRectsCache.set(midi, { x: kr.left - rect.left, width: kr.width, isBlack: isBlackKey(midi) });
+        });
+      }
+
+      /* =========================================================
+       * 9. Immersive Full-Screen Waterfall Mode
+       * ========================================================= */
+      function enterImmersiveMode() {
+        if (state.tab !== 'coach' || !state.seq) return;
+        if (!state.immersive) {
+          state.immersive = true;
+          document.body.classList.add('immersive-play');
+          els.btnCompExit.classList.remove('hidden');
+          scheduleRemeasure();
+        }
+        syncImmersiveHud();
+      }
+
+      function exitImmersiveMode() {
+        if (!state.immersive) return;
+        stopPlayback(true);
+        state.immersive = false;
+        document.body.classList.remove('immersive-play');
+        els.btnCompExit.classList.add('hidden');
+        els.completionOverlay.classList.remove('show');
+        scheduleRemeasure();
+        updatePracticeHUD();
+      }
+
+      function getActiveSectionLabel() {
+        if (state.activeSectionIdx === null) return '全曲连弹';
+        const sec = state.sections[state.activeSectionIdx];
+        if (!sec) return '第 1 段';
+        return `第${sec.idx + 1}段 (${sec.startBar + 1}–${sec.endBar}小节)`;
+      }
+
+      function syncImmersiveHud() {
+        if (!state.seq) return;
+        els.immTitle.textContent = `${state.seq.title} · ${getActiveSectionLabel()}`;
+        const diffMap = { easy: '🌟 极简', medium: '🌿 进阶', full: '🔥 原版' };
+        const handMap = { both: '👐 双手', rh: '👉 右手', lh: '👈 左手' };
+        const modeMap = { wait: '🎯 逐音', flow: '🎵 节奏', demo: '🔊 示范' };
+        els.immBtnDiff.textContent = diffMap[state.difficulty] || '🌟 极简';
+        els.immBtnHand.textContent = handMap[state.handFilter] || '👐 双手';
+        els.immBtnHand.classList.toggle('active-lh', state.handFilter === 'lh');
+        els.immBtnHand.classList.toggle('active', state.handFilter === 'rh');
+        els.immBtnMode.textContent = modeMap[state.mode] || '🎯 逐音';
+        els.immBtnSpeed.textContent = `${state.speed}×`;
+        els.immBtnLoop.classList.toggle('active', state.loop);
+        els.immBtnSustain.textContent = `延音:${audio.sustain ? '开' : '关'}`;
+        els.immBtnSustain.classList.toggle('active-lh', audio.sustain);
+        els.immBtnDual.classList.toggle('active', state.dualMode);
+        els.immBtnPlay.textContent = state.mode === 'wait'
+          ? '🔊 听提示'
+          : (state.isPlaying ? '⏸ 暂停' : '▶ 继续');
+      }
+
+      /* =========================================================
+       * 10. Song Loading, Section Scoping & Practice Engine
+       * ========================================================= */
+      function buildSteps(notes, isCustom) {
+        const tol = isCustom ? 0.06 : 0.025;
+        const groups = [];
+        notes.forEach(n => {
+          const last = groups[groups.length - 1];
+          if (last && Math.abs(last.t - n.t) < tol) {
+            last.notes.push(n);
+          } else {
+            groups.push({ t: n.t, notes: [n] });
+          }
+        });
+        return groups;
+      }
+
+      function isHandUserControlled(hand) {
+        if (state.handFilter === 'both') return true;
+        return state.handFilter === hand;
+      }
+
+      function getBpmAtBeat(beat) {
+        if (!state.seq) return 96;
+        if (!state.seq.tempoMap || !state.seq.tempoMap.length) return state.seq.bpm;
+        let bpm = state.seq.tempoMap[0].bpm;
+        for (const ev of state.seq.tempoMap) {
+          if (beat >= ev.t - 0.01) bpm = ev.bpm;
+        }
+        return bpm;
+      }
+
+      function loadSongIntoCoach(songData, autoDetectDifficulty = true) {
+        state.songData = songData;
+        state.enabledTracks = new Set(songData.tracks.map(t => t.idx));
+        els.activeSongPill.textContent = songData.title;
+
+        if (autoDetectDifficulty) {
+          const totalBars = Math.max(1, Math.ceil(songData.totalBeats / (songData.beatsPerBar || 4)));
+          const avgPerBar = songData.rawNotes.length / totalBars;
+          const opt = computeOptimalWhiteShift(songData.rawNotes);
+          if (!songData.isBuiltin && (opt.beforePct >= 25 || avgPerBar >= 10)) {
+            state.difficulty = 'easy';
+            state.compactRange = true;
+            state.shift = opt.shift;
+          } else {
+            state.difficulty = songData.isBuiltin ? 'full' : 'easy';
+            state.compactRange = !songData.isBuiltin;
+            state.shift = 0;
+          }
+        }
+        state.activeSectionIdx = 0;
+        rebuildActiveSequence(true);
+      }
+
+      function rebuildActiveSequence(resetSec = false) {
+        if (!state.songData) return;
+        state.seq = buildSongSequence(state.songData, {
+          shift: state.shift,
+          splitMode: state.splitMode,
+          enabledTracks: state.enabledTracks,
+          difficulty: state.difficulty,
+          compactRange: state.compactRange
+        });
+        state.seq.notes.forEach((n, idx) => { n.idx = idx; });
+        state.sections = autoSegmentSong(state.seq);
+        if (resetSec || (state.activeSectionIdx !== null && state.activeSectionIdx >= state.sections.length)) {
+          state.activeSectionIdx = state.sections.length > 1 ? 0 : null;
+        }
+        applyActiveSectionBounds(true);
+        renderCoachUI();
+        renderKeyboards();
+        renderNotationStrip();
+      }
+
+      function applyActiveSectionBounds(doReset = true) {
+        if (!state.seq) return;
+        if (state.activeSectionIdx !== null && state.sections[state.activeSectionIdx]) {
+          const sec = state.sections[state.activeSectionIdx];
+          state.rangeStartBeat = sec.startBeat;
+          state.rangeEndBeat = sec.endBeat;
+        } else {
+          state.rangeStartBeat = 0;
+          state.rangeEndBeat = state.seq.totalBeats;
+        }
+        const scopedNotes = state.seq.notes.filter(n => n.t >= state.rangeStartBeat - 0.001 && n.t < state.rangeEndBeat - 0.001);
+        state.steps = buildSteps(scopedNotes, state.seq.isCustomMidi);
+        if (doReset) resetPlayback(false);
+      }
+
+      function selectSection(secIdx) {
+        state.activeSectionIdx = secIdx;
+        applyActiveSectionBounds(true);
+        renderSectionsGrid();
+        renderNotationStrip();
+        updatePracticeHUD();
+      }
+
+      function updatePlayButtonLabel() {
+        if (state.isPlaying && !state.waitPaused && state.mode !== 'wait') {
+          els.btnPlayPause.textContent = '⏸ 暂停';
+        } else if (state.mode === 'demo') {
+          els.btnPlayPause.textContent = '▶ 全屏示范聆听';
+        } else {
+          els.btnPlayPause.textContent = '▶ 开始全屏跟弹';
+        }
+      }
+
+      function resetPlayback(startImmediately = false) {
+        stopPlayback(false);
+        state.playBeat = state.rangeStartBeat;
+        state.stepIdx = 0;
+        state.stepSatisfied.clear();
+        state.triggeredNoteIndices.clear();
+        state.lastMetroBeat = Math.floor(state.rangeStartBeat) - 1;
+        state.waitPaused = false;
+        state.hitEffects = [];
+        els.completionOverlay.classList.remove('show');
+
+        if (state.tab === 'coach' && state.seq) {
+          if (state.mode === 'wait') {
+            advancePastAutoOnlySteps(false);
+            if (state.steps[state.stepIdx]) {
+              state.playBeat = state.steps[state.stepIdx].t;
+              state.waitPaused = true;
+            }
+          }
+          if (startImmediately) {
+            startPlayback();
+          } else {
+            updatePlayButtonLabel();
+            updatePracticeHUD();
+            refreshKeyHighlights();
+            drawWaterfall(performance.now());
+          }
+        }
+      }
+
+      function startPlayback() {
+        if (!state.seq) return;
+        audio.ensureContext();
+        els.completionOverlay.classList.remove('show');
+        if (state.playBeat >= state.rangeEndBeat - 0.05) {
+          state.playBeat = state.rangeStartBeat;
+          state.stepIdx = 0;
+          state.stepSatisfied.clear();
+          state.triggeredNoteIndices.clear();
+          state.lastMetroBeat = Math.floor(state.rangeStartBeat) - 1;
+        }
+        state.isPlaying = true;
+        state.waitPaused = false;
+        state.lastFrameTime = performance.now();
+        if (state.mode === 'wait' && state.steps[state.stepIdx]) {
+          if (Math.abs(state.playBeat - state.steps[state.stepIdx].t) < 0.03) {
+            state.waitPaused = true;
+          }
+        }
+        updatePlayButtonLabel();
+        updatePracticeHUD();
+        refreshKeyHighlights();
+      }
+
+      function stopPlayback(updateBtn = true) {
+        state.isPlaying = false;
+        state.waitPaused = false;
+        audio.stopAll();
+        if (updateBtn) {
+          updatePlayButtonLabel();
+          syncImmersiveHud();
+        }
+      }
+
+      function getActiveStepIndex() {
+        if (!state.steps.length) return -1;
+        if (state.mode === 'wait') return state.stepIdx;
+        const found = state.steps.findIndex(s => s.t >= state.playBeat - 0.12);
+        return found >= 0 ? found : state.steps.length - 1;
+      }
+
+      function getKeyEl(midi, hand = 'rh') {
+        if (state.dualMode) {
+          const row = hand === 'lh' ? els.pianoRowLower : els.pianoRowMain;
+          return row.querySelector(`[data-midi="${midi}"]`) ||
+                 els.pianoRowMain.querySelector(`[data-midi="${midi}"]`) ||
+                 els.pianoRowLower.querySelector(`[data-midi="${midi}"]`);
+        }
+        return els.pianoRowMain.querySelector(`[data-midi="${midi}"]`);
+      }
+
+      function spawnHitEffect(midi, hand = 'rh') {
+        const kr = keyRectsCache.get(midi);
+        if (!kr) return;
+        const cx = kr.x + kr.width / 2;
+        const color = hand === 'lh' ? '#3BE4EC' : '#FFC44D';
+        const sparks = [];
+        for (let i = 0; i < 6; i++) {
+          const angle = -Math.PI * (0.15 + Math.random() * 0.7);
+          const speed = 28 + Math.random() * 48;
+          sparks.push({ vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 1.8 + Math.random() * 1.8 });
+        }
+        state.hitEffects.push({ x: cx, width: kr.width, color, born: performance.now(), life: 380, sparks });
+        if (state.hitEffects.length > 24) state.hitEffects.shift();
+      }
+
+      function flashAutoKey(midi, hand, durationMs) {
+        const keyEl = getKeyEl(midi, hand);
+        if (!keyEl) return;
+        keyEl.classList.add('pressed');
+        if (hand === 'lh') keyEl.classList.add('lh-press');
+        const mapKey = `${keyEl.dataset.row}:${midi}`;
+        if (state.autoLitKeys.has(mapKey)) clearTimeout(state.autoLitKeys.get(mapKey));
+        const tid = setTimeout(() => {
+          keyEl.classList.remove('pressed', 'lh-press');
+          state.autoLitKeys.delete(mapKey);
+        }, Math.max(120, Math.min(durationMs, 950)));
+        state.autoLitKeys.set(mapKey, tid);
+      }
+
+      function playSeqNoteAuto(note) {
+        const beatSec = 60 / (getBpmAtBeat(state.playBeat) * state.speed);
+        const durSec = Math.max(0.16, note.d * beatSec);
+        const vel = note.vel != null ? note.vel : (note.hand === 'lh' ? 0.62 : 0.80);
+        audio.noteOn(note.midi, vel, null, durSec);
+        flashAutoKey(note.midi, note.hand, durSec * 1000 * 0.88);
+        spawnHitEffect(note.midi, note.hand);
+      }
+
+      function advancePastAutoOnlySteps(playAudio = true) {
+        while (state.stepIdx < state.steps.length) {
+          const step = state.steps[state.stepIdx];
+          const userNotes = step.notes.filter(n => isHandUserControlled(n.hand));
+          if (userNotes.length > 0) break;
+          if (playAudio) step.notes.forEach(n => playSeqNoteAuto(n));
+          state.stepIdx++;
+        }
+      }
+
+      function handleUserNoteInput(midi) {
+        if (state.tab === 'bootcamp') {
+          handleBootcampInput(midi);
+          return;
+        }
+        if (state.tab !== 'coach' || !state.seq) return;
+
+        if (state.mode === 'wait') {
+          const step = state.steps[state.stepIdx];
+          if (!step) return;
+          const userNotes = step.notes.filter(n => isHandUserControlled(n.hand));
+          const matched = userNotes.find(n => n.midi === midi && !state.stepSatisfied.has(n.idx));
+          if (!matched) return;
+
+          if (!state.immersive) enterImmersiveMode();
+          spawnHitEffect(matched.midi, matched.hand);
+
+          if (state.stepSatisfied.size === 0) {
+            step.notes.filter(n => !isHandUserControlled(n.hand)).forEach(n => playSeqNoteAuto(n));
+          }
+
+          state.stepSatisfied.add(matched.idx);
+          if (state.stepSatisfied.size >= userNotes.length) {
+            state.stepSatisfied.clear();
+            state.stepIdx++;
+            state.waitPaused = false;
+            state.isPlaying = true;
+            state.lastFrameTime = performance.now();
+
+            if (state.stepIdx >= state.steps.length) {
+              setTimeout(() => {
+                if (state.stepIdx >= state.steps.length && state.mode === 'wait') onSectionComplete();
+              }, 500);
+            }
+          }
+          updatePracticeHUD();
+          refreshKeyHighlights();
+        } else if (state.mode === 'flow') {
+          spawnHitEffect(midi, midi < 60 ? 'lh' : 'rh');
+        }
+      }
+
+      function jumpToBar(barIdx) {
+        if (!state.seq) return;
+        const bpb = state.seq.beatsPerBar || 4;
+        const targetBeat = Math.max(state.rangeStartBeat, Math.min(state.rangeEndBeat - 0.1, barIdx * bpb));
+        state.playBeat = targetBeat;
+        state.triggeredNoteIndices.clear();
+        state.seq.notes.forEach(n => {
+          if (n.t < targetBeat - 0.01) state.triggeredNoteIndices.add(n.idx);
+        });
+        state.stepIdx = state.steps.findIndex(s => s.t >= targetBeat - 0.01);
+        if (state.stepIdx < 0) state.stepIdx = 0;
+        state.stepSatisfied.clear();
+        state.lastMetroBeat = Math.floor(targetBeat) - 1;
+        els.completionOverlay.classList.remove('show');
+        if (state.mode === 'wait' && state.steps[state.stepIdx]) {
+          state.playBeat = state.steps[state.stepIdx].t;
+          state.waitPaused = true;
+        }
+        updatePracticeHUD();
+        refreshKeyHighlights();
+        drawWaterfall(performance.now());
+      }
+
+      function onSectionComplete() {
+        if (state.mode !== 'demo' && state.seq) {
+          saveSectionMastery(state.seq.id, state.activeSectionIdx, state.handFilter);
+          renderSectionsGrid();
+        }
+        if (state.loop) {
+          resetPlayback(true);
+          return;
+        }
+        stopPlayback(true);
+        const secLabel = getActiveSectionLabel();
+        els.completionTitle.textContent = `${secLabel} 完成 🎉`;
+
+        if (state.mode === 'demo') {
+          els.completionDesc.textContent = '旋律听熟啦！下一步建议只练右手，左手由系统自动伴奏。';
+          els.btnCompNext.textContent = '下一步：只练右手 👉';
+          els.btnCompNext.dataset.action = 'step-rh';
+        } else if (state.handFilter === 'rh') {
+          els.completionDesc.textContent = '右手已经很稳了！接下来练练左手低音，或者直接合手。';
+          els.btnCompNext.textContent = '下一步：只练左手 👈';
+          els.btnCompNext.dataset.action = 'step-lh';
+        } else if (state.handFilter === 'lh') {
+          els.completionDesc.textContent = '左手也拿下了！现在把左右手合起来完整弹一遍吧！';
+          els.btnCompNext.textContent = '下一步：双手合奏 👐';
+          els.btnCompNext.dataset.action = 'step-both';
+        } else if (state.activeSectionIdx !== null && state.activeSectionIdx + 1 < state.sections.length) {
+          els.completionDesc.textContent = '本段双手通关！准备好挑战下一段了吗？';
+          els.btnCompNext.textContent = `挑战第 ${state.activeSectionIdx + 2} 段 →`;
+          els.btnCompNext.dataset.action = 'next-sec';
+        } else {
+          els.completionDesc.textContent = `恭喜你完整学完了「${state.seq ? state.seq.title : ''}」！可以试试提高难度或上传下一首喜欢的 MIDI。`;
+          els.btnCompNext.textContent = '返回曲库 / 换新曲 🏠';
+          els.btnCompNext.dataset.action = 'go-home';
+        }
+
+        els.btnCompExit.classList.toggle('hidden', !state.immersive);
+        els.completionOverlay.classList.add('show');
+      }
+
+      /* =========================================================
+       * 11. Animation Loop & Studio-Grade 3-Tier Waterfall Renderer
+       * ========================================================= */
+      function tick(now) {
+        if (state.isPlaying && state.seq && state.tab === 'coach') {
+          const dt = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+          state.lastFrameTime = now;
+          const beatsPerSec = (getBpmAtBeat(state.playBeat) * state.speed) / 60;
+          const bpb = state.seq.beatsPerBar || 4;
+
+          if (state.mode === 'demo' || state.mode === 'flow') {
+            const prevBeat = state.playBeat;
+            state.playBeat += dt * beatsPerSec;
+
+            if (state.metronome) {
+              const curIntBeat = Math.floor(state.playBeat);
+              if (curIntBeat > state.lastMetroBeat && curIntBeat < state.rangeEndBeat) {
+                state.lastMetroBeat = curIntBeat;
+                audio.playClick(curIntBeat % bpb === 0);
+              }
+            }
+
+            state.seq.notes.forEach(n => {
+              if (n.t < state.rangeStartBeat - 0.01 || n.t >= state.rangeEndBeat - 0.001) return;
+              if (!state.triggeredNoteIndices.has(n.idx) && n.t <= state.playBeat && n.t >= prevBeat - 0.15) {
+                state.triggeredNoteIndices.add(n.idx);
+                if (state.mode === 'demo' || !isHandUserControlled(n.hand)) {
+                  playSeqNoteAuto(n);
+                }
+              }
+            });
+
+            while (state.stepIdx < state.steps.length - 1 && state.steps[state.stepIdx + 1].t <= state.playBeat + 0.02) {
+              state.stepIdx++;
+            }
+
+            if (state.playBeat >= state.rangeEndBeat) {
+              onSectionComplete();
+            } else {
+              updatePracticeHUD();
+              refreshKeyHighlights();
+            }
+          } else if (state.mode === 'wait' && !state.waitPaused) {
+            const targetStep = state.steps[state.stepIdx];
+            if (!targetStep) {
+              state.playBeat += dt * beatsPerSec;
+              if (state.playBeat >= state.rangeEndBeat) onSectionComplete();
+            } else {
+              state.playBeat += dt * beatsPerSec;
+              if (state.playBeat >= targetStep.t) {
+                state.playBeat = targetStep.t;
+                const userNotes = targetStep.notes.filter(n => isHandUserControlled(n.hand));
+                if (userNotes.length === 0) {
+                  targetStep.notes.forEach(n => playSeqNoteAuto(n));
+                  state.stepIdx++;
+                } else {
+                  state.waitPaused = true;
+                  updatePracticeHUD();
+                  refreshKeyHighlights();
+                }
+              }
+            }
+          }
+        }
+
+        if (state.tab === 'coach' && state.seq) {
+          drawWaterfall(now);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function traceRoundedRect(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function drawWaterfall(now = performance.now()) {
+        const canvas = els.waterfallCanvas;
+        const wrap = els.waterfallWrap;
+        if (!canvas || wrap.classList.contains('hidden') || !state.seq) return;
+        const rect = wrap.getBoundingClientRect();
+        const w = rect.width, h = rect.height;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        const hitY = h - 10;
+        const topSafeY = state.immersive ? 54 : 16;
+        const beatsVisible = h > 360 ? 5.6 : 4.0;
+        const pxPerBeat = (hitY - topSafeY) / beatsVisible;
+        const pulse = 0.5 + 0.5 * Math.sin(now / 165);
+        const bpb = state.seq.beatsPerBar || 4;
+
+        // Pass 0: Piano-aligned vertical key lanes
+        ctx.fillStyle = '#151B23';
+        ctx.fillRect(0, 0, w, h);
+
+        keyRectsCache.forEach((kr, midi) => {
+          if (kr.isBlack) {
+            ctx.fillStyle = 'rgba(7, 10, 14, 0.55)';
+            ctx.fillRect(kr.x, 0, kr.width, hitY);
+          } else {
+            ctx.strokeStyle = (midi % 12 === 0) ? 'rgba(255, 255, 255, 0.085)' : 'rgba(255, 255, 255, 0.025)';
+            ctx.lineWidth = (midi % 12 === 0) ? 1.2 : 1;
+            ctx.beginPath();
+            ctx.moveTo(kr.x, 0);
+            ctx.lineTo(kr.x, hitY);
+            ctx.stroke();
+          }
+        });
+
+        // Pass 1: Beat grid & bar numbers
+        const startBeat = Math.floor(state.playBeat);
+        for (let b = startBeat; b <= Math.ceil(state.playBeat + beatsVisible + 1); b++) {
+          const y = hitY - (b - state.playBeat) * pxPerBeat;
+          if (y < topSafeY - 6 || y > hitY) continue;
+          const isBar = b % bpb === 0;
+          ctx.strokeStyle = isBar ? 'rgba(255, 245, 228, 0.16)' : 'rgba(255, 255, 255, 0.045)';
+          ctx.lineWidth = isBar ? 1.4 : 1;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+
+          if (isBar && b >= state.rangeStartBeat && b < state.rangeEndBeat) {
+            const barNum = Math.floor(b / bpb) + 1;
+            ctx.fillStyle = 'rgba(246, 232, 208, 0.52)';
+            ctx.font = '600 11px -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText(`第${barNum}小节`, 8, y - 4);
+          }
+        }
+
+        if (w >= 460) {
+          ctx.fillStyle = 'rgba(235, 240, 246, 0.45)';
+          ctx.font = '500 11px -apple-system, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'top';
+          ctx.fillText('✦ 发光+「先弹」= 马上按  ·  虚线框 = 下个  ·  暗色 = 后续', w - 10, topSafeY + 2);
+          ctx.textAlign = 'left';
+        }
+
+        const activeStepIdx = getActiveStepIndex();
+        const curStep = activeStepIdx >= 0 ? state.steps[activeStepIdx] : null;
+        const nextStep = activeStepIdx >= 0 ? state.steps[activeStepIdx + 1] : null;
+
+        const curIdxSet = new Set();
+        const nextIdxSet = new Set();
+        if (curStep) {
+          curStep.notes.forEach(n => {
+            const relevant = state.mode === 'demo' || isHandUserControlled(n.hand);
+            if (relevant && !state.stepSatisfied.has(n.idx)) curIdxSet.add(n.idx);
+          });
+        }
+        if (nextStep) {
+          nextStep.notes.forEach(n => {
+            if (!curIdxSet.has(n.idx)) nextIdxSet.add(n.idx);
+          });
+        }
+        const minCurIdx = curStep && curStep.notes.length ? curStep.notes[0].idx : state.seq.notes.length;
+
+        const drawable = [];
+        state.seq.notes.forEach(n => {
+          if (n.t < state.rangeStartBeat - 0.01 || n.t >= state.rangeEndBeat - 0.001) return;
+          if (state.dualMode && n.hand === 'lh') return;
+          const kr = keyRectsCache.get(n.midi);
+          if (!kr) return;
+
+          const yBottom = hitY - (n.t - state.playBeat) * pxPerBeat;
+          const barH = Math.max(20, n.d * pxPerBeat - 4);
+          const yTop = yBottom - barH;
+          if (yBottom < topSafeY - 30 || yTop > h + 16) return;
+
+          const padX = Math.max(2, kr.width * 0.08);
+          const x = kr.x + padX;
+          const bw = Math.max(12, kr.width - padX * 2);
+          drawable.push({ n, idx: n.idx, kr, x, bw, yTop, yBottom, barH });
+        });
+
+        // Pass A: Vertical Spotlight Guide Beams for Tier 1
+        const tier1Items = drawable.filter(item => curIdxSet.has(item.idx));
+        tier1Items.forEach(item => {
+          const isLh = item.n.hand === 'lh';
+          const beamTop = Math.max(topSafeY, item.yTop);
+          const grad = ctx.createLinearGradient(0, beamTop, 0, hitY);
+          if (isLh) {
+            grad.addColorStop(0, 'rgba(45, 224, 232, 0.04)');
+            grad.addColorStop(1, `rgba(45, 224, 232, ${0.20 + pulse * 0.12})`);
+          } else {
+            grad.addColorStop(0, 'rgba(255, 196, 82, 0.04)');
+            grad.addColorStop(1, `rgba(255, 196, 82, ${0.20 + pulse * 0.12})`);
+          }
+          ctx.fillStyle = grad;
+          ctx.fillRect(item.kr.x, beamTop, item.kr.width, hitY - beamTop);
+          ctx.fillStyle = isLh ? 'rgba(90, 245, 250, 0.75)' : 'rgba(255, 214, 108, 0.80)';
+          ctx.fillRect(item.kr.x + 1, hitY - 2, item.kr.width - 2, 5);
+        });
+
+        // Pass B: Passed & Tier 3 Future Notes (Dimmed)
+        drawable.forEach(item => {
+          if (curIdxSet.has(item.idx) || nextIdxSet.has(item.idx) || state.stepSatisfied.has(item.idx)) return;
+          const isPassed = (state.mode === 'wait' && item.idx < minCurIdx) ||
+                           (state.mode !== 'wait' && item.n.t + item.n.d < state.playBeat - 0.05);
+          const isLh = item.n.hand === 'lh';
+          traceRoundedRect(ctx, item.x, item.yTop, item.bw, item.barH, 7);
+          if (isPassed) {
+            ctx.fillStyle = 'rgba(150, 162, 176, 0.18)';
+            ctx.fill();
+          } else {
+            ctx.fillStyle = isLh ? 'rgba(46, 128, 134, 0.30)' : 'rgba(196, 134, 56, 0.30)';
+            ctx.fill();
+            ctx.strokeStyle = isLh ? 'rgba(84, 182, 188, 0.28)' : 'rgba(232, 168, 86, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            if (item.barH >= 18) {
+              ctx.fillStyle = 'rgba(255, 248, 236, 0.56)';
+              ctx.font = '600 10.5px -apple-system, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              const lbl = state.labelMode === 'note' ? midiToNoteName(item.n.midi) : midiToJianpu(item.n.midi);
+              ctx.fillText(lbl, item.x + item.bw / 2, item.yBottom - Math.min(item.barH / 2, 11));
+            }
+          }
+        });
+
+        // Pass C: Tier 2 Next-Step Preview (Dashed Border)
+        drawable.forEach(item => {
+          if (!nextIdxSet.has(item.idx) || state.stepSatisfied.has(item.idx)) return;
+          const isLh = item.n.hand === 'lh';
+          traceRoundedRect(ctx, item.x, item.yTop, item.bw, item.barH, 7);
+          ctx.fillStyle = isLh ? 'rgba(48, 166, 174, 0.72)' : 'rgba(230, 156, 56, 0.72)';
+          ctx.fill();
+          ctx.save();
+          ctx.setLineDash([5, 3]);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+          if (item.barH >= 18) {
+            ctx.fillStyle = '#141920';
+            ctx.font = '700 11px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const lbl = state.labelMode === 'note' ? midiToNoteName(item.n.midi) : midiToJianpu(item.n.midi);
+            ctx.fillText(lbl, item.x + item.bw / 2, item.yBottom - Math.min(item.barH / 2, 11));
+          }
+        });
+
+        // Pass D: Satisfied Notes
+        drawable.forEach(item => {
+          if (!state.stepSatisfied.has(item.idx)) return;
+          traceRoundedRect(ctx, item.x, item.yTop, item.bw, item.barH, 7);
+          ctx.fillStyle = '#46C282';
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 12px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✓', item.x + item.bw / 2, item.yBottom - Math.min(item.barH / 2, 12));
+        });
+
+        // Pass E: Tier 1 Active Target Notes + Simultaneous Connector + Bouncing Tag
+        if (tier1Items.length >= 2) {
+          const sortedT1 = [...tier1Items].sort((a, b) => a.x - b.x);
+          const leftItem = sortedT1[0], rightItem = sortedT1[sortedT1.length - 1];
+          const midY = Math.min(hitY - 14, Math.max(topSafeY + 28, (leftItem.yBottom + rightItem.yBottom) / 2 - 12));
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(leftItem.x + leftItem.bw, midY);
+          ctx.lineTo(rightItem.x, midY);
+          ctx.stroke();
+          ctx.restore();
+
+          const midX = (leftItem.x + leftItem.bw + rightItem.x) / 2;
+          if (rightItem.x - (leftItem.x + leftItem.bw) >= 54) {
+            traceRoundedRect(ctx, midX - 24, midY - 10, 48, 20, 10);
+            ctx.fillStyle = 'rgba(18, 24, 31, 0.92)';
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.fillStyle = '#FFE4A8';
+            ctx.font = '700 10.5px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('同时按', midX, midY);
+          }
+        }
+
+        tier1Items.forEach(item => {
+          const isLh = item.n.hand === 'lh';
+          const grad = ctx.createLinearGradient(0, item.yTop, 0, item.yBottom);
+          if (isLh) {
+            grad.addColorStop(0, '#96FAFD'); grad.addColorStop(0.55, '#29D2DA'); grad.addColorStop(1, '#10969C');
+          } else {
+            grad.addColorStop(0, '#FFE699'); grad.addColorStop(0.55, '#FFA826'); grad.addColorStop(1, '#E6800A');
+          }
+
+          ctx.save();
+          ctx.shadowColor = isLh ? '#35E4EC' : '#FFB838';
+          ctx.shadowBlur = 12 + pulse * 8;
+          traceRoundedRect(ctx, item.x, item.yTop, item.bw, item.barH, 8);
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#141920';
+          ctx.font = '800 11.5px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const lbl = state.labelMode === 'note' ? midiToNoteName(item.n.midi) : midiToJianpu(item.n.midi);
+          ctx.fillText(lbl, item.x + item.bw / 2, item.yBottom - Math.min(item.barH / 2, 12));
+
+          const tagText = (tier1Items.length >= 2 ? '同时按' : '先弹') + (item.n.finger ? `·${item.n.finger}指` : '');
+          ctx.font = '700 11px -apple-system, sans-serif';
+          const textW = ctx.measureText(tagText).width;
+          const pillW = Math.max(46, textW + 14);
+          const pillH = 21;
+          const bob = pulse * 4;
+          const rawCenterX = item.x + item.bw / 2;
+          const pillCenterX = Math.max(pillW / 2 + 4, Math.min(w - pillW / 2 - 4, rawCenterX));
+          const arrowTipY = Math.max(topSafeY + pillH + 7, Math.min(hitY - 22, item.yTop - 3 - bob));
+          const pillY = arrowTipY - 5 - pillH;
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowBlur = 6;
+          traceRoundedRect(ctx, pillCenterX - pillW / 2, pillY, pillW, pillH, 10);
+          ctx.fillStyle = '#FFFDF9';
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = isLh ? '#1FB8C0' : '#E88B14';
+          ctx.stroke();
+
+          const triX = Math.max(pillCenterX - pillW / 2 + 8, Math.min(pillCenterX + pillW / 2 - 8, rawCenterX));
+          ctx.beginPath();
+          ctx.moveTo(triX - 5, pillY + pillH - 1);
+          ctx.lineTo(triX + 5, pillY + pillH - 1);
+          ctx.lineTo(triX, arrowTipY);
+          ctx.closePath();
+          ctx.fillStyle = '#FFFDF9';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = isLh ? '#125458' : '#9B5608';
+          ctx.font = '700 11px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tagText, pillCenterX, pillY + pillH / 2 + 0.5);
+        });
+
+        // Pass F: Hit Line & Spark Particles
+        ctx.strokeStyle = 'rgba(255, 198, 92, 0.85)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, hitY);
+        ctx.lineTo(w, hitY);
+        ctx.stroke();
+
+        for (let i = state.hitEffects.length - 1; i >= 0; i--) {
+          const ef = state.hitEffects[i];
+          const age = now - ef.born;
+          if (age > ef.life) { state.hitEffects.splice(i, 1); continue; }
+          const t = age / ef.life;
+          ctx.save();
+          ctx.globalAlpha = (1 - t) * 0.75;
+          ctx.strokeStyle = ef.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(ef.x, hitY, ef.width * (0.35 + t * 0.65), 4 + t * 10, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = ef.color;
+          ef.sparks.forEach(sp => {
+            ctx.beginPath();
+            ctx.arc(ef.x + sp.vx * t, hitY + sp.vy * t, sp.r * (1 - t * 0.5), 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      /* =========================================================
+       * 12. UI Rendering (Library, Coach, Sections, Bootcamp, Free, HUD)
+       * ========================================================= */
+      function renderLibraryGrid() {
+        els.libraryGrid.innerHTML = '';
+        BUILTIN_SONGS.forEach(song => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'song-card' + (state.songData && state.songData.id === song.id ? ' active' : '');
+          const bars = Math.ceil(song.totalBeats / song.beatsPerBar);
+          card.innerHTML = `
+            <div class="song-card-head">
+              <span class="song-card-title">${song.title}</span>
+              <span class="song-card-tag">${song.tag}</span>
+            </div>
+            <div class="song-card-meta">${song.composer} · ${bars}小节 · ${song.bpm} BPM</div>
+            <p class="song-card-desc">${song.desc}</p>
+          `;
+          card.addEventListener('click', () => {
+            loadSongIntoCoach(song, true);
+            switchTab('coach');
+          });
+          els.libraryGrid.appendChild(card);
+        });
+
+        const recent = loadLastMidi();
+        if (recent) {
+          els.recentMidiBanner.classList.remove('hidden');
+          const bars = Math.ceil(recent.totalBeats / (recent.beatsPerBar || 4));
+          els.recentMidiText.innerHTML = `📂 上次上传的 MIDI：<strong>${recent.title}</strong>（${bars} 小节 · ${recent.rawNotes.length} 音符）`;
+        } else {
+          els.recentMidiBanner.classList.add('hidden');
+        }
+      }
+
+      function renderCoachUI() {
+        if (!state.seq || !state.songData) return;
+        const bpb = state.seq.beatsPerBar || 4;
+        const totalBars = Math.max(1, Math.ceil(state.seq.totalBeats / bpb));
+
+        els.coachSongTitle.textContent = `🎼 ${state.seq.title}`;
+        els.coachSongTip.textContent = `${state.songData.composer} · 已自动拆分为 ${state.sections.length} 个小段并标注 1–5 推荐指法。选一段，按下方 4 步轻松拿下！`;
+
+        els.statBars.textContent = `${totalBars} 小节`;
+        els.statNotes.textContent = `${state.seq.notes.length} 音符`;
+        els.statBpm.textContent = `${state.seq.bpm} BPM`;
+        els.statBlack.textContent = `黑键 ${state.seq.blackPct}%`;
+        els.statBlack.className = 'chip ' + (state.seq.blackPct <= 10 ? 'good' : 'warn');
+        els.shiftLabel.textContent = state.shift === 0
+          ? '原调 (0)'
+          : `移调 ${state.shift > 0 ? '+' : ''}${state.shift} 半音`;
+
+        els.diffSwitch.querySelectorAll('button[data-diff]').forEach(b => {
+          b.classList.toggle('active', b.dataset.diff === state.difficulty);
+        });
+        els.btnCompactRange.classList.toggle('active', state.compactRange);
+        els.btnCompactRange.textContent = `缩到 C3–C6：${state.compactRange ? '开' : '关'}`;
+
+        const savedPct = state.seq.origCount > 0
+          ? Math.max(0, Math.round((1 - state.seq.notes.length / state.seq.origCount) * 100))
+          : 0;
+        if (state.difficulty === 'full') {
+          els.diffSummary.innerHTML = `原版完整音符 <strong>${state.seq.notes.length} 音</strong>`;
+        } else {
+          const desc = state.difficulty === 'easy'
+            ? '右手主旋律单音 + 左手每小节1个根音'
+            : '右手去和弦留主音 + 左手每小节2个低音';
+          els.diffSummary.innerHTML = `${desc} · 从 ${state.seq.origCount} 减到 <strong>${state.seq.notes.length} 音（减少 ${savedPct}%）</strong>`;
+        }
+
+        // Track filter checkboxes when >1 track
+        els.tracksRow.innerHTML = '';
+        if (state.songData.tracks.length > 1) {
+          els.tracksRow.classList.remove('hidden');
+          const lbl = document.createElement('span');
+          lbl.textContent = '音轨筛选：';
+          els.tracksRow.appendChild(lbl);
+          state.songData.tracks.forEach(tr => {
+            const wrap = document.createElement('label');
+            wrap.className = 'track-toggle';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = state.enabledTracks.has(tr.idx);
+            cb.addEventListener('change', () => {
+              if (cb.checked) state.enabledTracks.add(tr.idx);
+              else if (state.enabledTracks.size > 1) state.enabledTracks.delete(tr.idx);
+              else { cb.checked = true; return; }
+              rebuildActiveSequence(false);
+            });
+            wrap.appendChild(cb);
+            wrap.appendChild(document.createTextNode(`${tr.name} (${tr.count}音)`));
+            els.tracksRow.appendChild(wrap);
+          });
+        } else {
+          els.tracksRow.classList.add('hidden');
+        }
+
+        renderSectionsGrid();
+      }
+
+      function renderSectionsGrid() {
+        els.sectionsGrid.innerHTML = '';
+        els.btnWholeSong.classList.toggle('active-rh', state.activeSectionIdx === null);
+        if (!state.seq) return;
+
+        state.sections.forEach(sec => {
+          const mastery = getSectionMastery(state.seq.id, sec.idx);
+          const isMastered = !!mastery.both;
+          const card = document.createElement('div');
+          card.className = 'sec-card'
+            + (state.activeSectionIdx === sec.idx ? ' active' : '')
+            + (isMastered ? ' mastered' : '');
+          const starStr = '★'.repeat(sec.stars) + '☆'.repeat(3 - sec.stars);
+          const tagHtml = sec.tag
+            ? `<span class="sec-tag ${sec.tag.includes('高潮') ? 'climax' : ''}">${sec.tag}</span>`
+            : '';
+          const badges = [];
+          if (mastery.rh) badges.push('<span class="sec-badge">右手 ✓</span>');
+          if (mastery.lh) badges.push('<span class="sec-badge">左手 ✓</span>');
+          if (mastery.both) badges.push('<span class="sec-badge">双手通关 ✓</span>');
+
+          card.innerHTML = `
+            <div class="sec-card-top">
+              <span>第 ${sec.idx + 1} 段 · ${sec.startBar + 1}–${sec.endBar}小节</span>
+              ${tagHtml}
+            </div>
+            <div class="sec-meta">
+              <span>${sec.noteCount} 音 · 黑键${sec.blackPct}%</span>
+              <span>${starStr}</span>
+            </div>
+            ${badges.length ? `<div class="sec-badges">${badges.join('')}</div>` : ''}
+          `;
+          card.addEventListener('click', () => selectSection(sec.idx));
+          els.sectionsGrid.appendChild(card);
+        });
+      }
+
+      function renderNotationStrip() {
+        if (!state.seq || state.tab !== 'coach') {
+          els.notationStrip.classList.add('hidden');
+          return;
+        }
+        els.notationStrip.classList.remove('hidden');
+        els.notationStrip.innerHTML = '';
+
+        const bpb = state.seq.beatsPerBar || 4;
+        const sb = Math.floor(state.rangeStartBeat / bpb);
+        const eb = Math.min(Math.ceil(state.rangeEndBeat / bpb), sb + 24);
+
+        for (let bar = sb; bar < eb; bar++) {
+          const box = document.createElement('div');
+          box.className = 'bar-box';
+          box.dataset.bar = String(bar);
+          box.title = `点击跳到第 ${bar + 1} 小节`;
+
+          const meta = document.createElement('div');
+          meta.className = 'bar-meta';
+          meta.innerHTML = `<span class="bar-num">第 ${bar + 1} 小节</span>`;
+          box.appendChild(meta);
+
+          const notesWrap = document.createElement('div');
+          notesWrap.className = 'bar-notes';
+          const barNotes = state.seq.notes.filter(n => n.t >= bar * bpb - 0.001 && n.t < (bar + 1) * bpb - 0.001);
+
+          barNotes.slice(0, 18).forEach(n => {
+            const pill = document.createElement('span');
+            pill.className = 'note-pill' + (n.hand === 'lh' ? ' lh' : '');
+            pill.dataset.noteIdx = String(n.idx);
+            pill.textContent = state.labelMode === 'note' ? midiToNoteName(n.midi) : midiToJianpu(n.midi);
+            notesWrap.appendChild(pill);
+          });
+          if (barNotes.length > 18) {
+            const more = document.createElement('span');
+            more.className = 'bar-num';
+            more.textContent = `+${barNotes.length - 18}`;
+            notesWrap.appendChild(more);
+          }
+
+          box.appendChild(notesWrap);
+          box.addEventListener('click', () => jumpToBar(bar));
+          els.notationStrip.appendChild(box);
+        }
+      }
+
+      function clearTargetHighlights() {
+        els.keyboardDock.querySelectorAll('.target-rh, .target-lh, .hint-pair').forEach(el => {
+          el.classList.remove('target-rh', 'target-lh', 'hint-pair');
+          const b = el.querySelector('.finger-badge');
+          if (b) b.textContent = '';
+        });
+      }
+
+      function refreshKeyHighlights() {
+        clearTargetHighlights();
+
+        if (state.tab === 'bootcamp') {
+          if (state.chIndex === 0) {
+            [49, 51, 61, 63, 73, 75].forEach(bm => {
+              els.keyboardDock.querySelectorAll(`[data-midi="${bm}"]`).forEach(el => el.classList.add('hint-pair'));
+            });
+            CH0_TARGETS.forEach(cm => {
+              if (!state.ch0Found.has(cm)) {
+                const el = getKeyEl(cm, cm < 60 ? 'lh' : 'rh');
+                if (el) { el.classList.add('target-rh'); const b = el.querySelector('.finger-badge'); if (b) b.textContent = 'C'; }
+              }
+            });
+          } else if (state.chIndex === 1 && state.ch1Idx < CH1_SCALE.length) {
+            const tm = CH1_SCALE[state.ch1Idx];
+            const el = getKeyEl(tm, 'rh');
+            if (el) { el.classList.add('target-rh'); const b = el.querySelector('.finger-badge'); if (b) b.textContent = midiToJianpu(tm); }
+          } else if (state.chIndex === 2 && state.ch2Idx < CH2_BASS.length) {
+            const tm = CH2_BASS[state.ch2Idx].midi;
+            const el = getKeyEl(tm, 'lh');
+            if (el) { el.classList.add('target-lh'); const b = el.querySelector('.finger-badge'); if (b) b.textContent = '左'; }
+          }
+          return;
+        }
+
+        if (state.tab === 'coach' && state.seq) {
+          if (state.mode === 'wait') {
+            const step = state.steps[state.stepIdx];
+            if (!step) return;
+            step.notes.forEach(n => {
+              if (!isHandUserControlled(n.hand) || state.stepSatisfied.has(n.idx)) return;
+              const el = getKeyEl(n.midi, n.hand);
+              if (!el) return;
+              el.classList.add(n.hand === 'lh' ? 'target-lh' : 'target-rh');
+              const b = el.querySelector('.finger-badge');
+              if (b) b.textContent = n.finger ? String(n.finger) : (isBlackKey(n.midi) ? '●' : '');
+            });
+          } else if (state.mode === 'flow' && state.isPlaying) {
+            const idx = getActiveStepIndex();
+            const step = idx >= 0 ? state.steps[idx] : null;
+            if (step && step.t - state.playBeat <= 0.85 && step.t - state.playBeat >= -0.15) {
+              step.notes.forEach(n => {
+                if (!isHandUserControlled(n.hand)) return;
+                const el = getKeyEl(n.midi, n.hand);
+                if (!el) return;
+                el.classList.add(n.hand === 'lh' ? 'target-lh' : 'target-rh');
+                const b = el.querySelector('.finger-badge');
+                if (b) b.textContent = n.finger ? String(n.finger) : (isBlackKey(n.midi) ? '●' : '');
+              });
+            }
+          }
+        }
+      }
+
+      function updatePracticeHUD() {
+        if (state.tab === 'home') {
+          els.nextCuePill.className = 'cue-pill rh';
+          els.nextCuePill.textContent = '🎹 点击任意琴键试音，或从上方选择一首曲子 / 上传 MIDI 开始';
+          els.sectionCuePill.classList.add('hidden');
+          els.progressCounter.textContent = '支持任意 .mid / .midi 文件 · 本地解析零上传';
+          els.dualSectionText.textContent = '曲库与试音';
+          els.dualLhCue.textContent = '👈 下排左手 · 上排右手';
+          return;
+        }
+        if (state.tab === 'bootcamp') {
+          els.sectionCuePill.classList.add('hidden');
+          els.progressCounter.textContent = '指法提示：1拇指 · 2食指 · 3中指 · 4无名指 · 5小指';
+          els.dualSectionText.textContent = '零基础认键启蒙';
+          els.dualLhCue.textContent = '👈 下排低音区 · 上排高音区';
+          updateBootcampUI();
+          return;
+        }
+        if (state.tab === 'free') {
+          els.nextCuePill.className = 'cue-pill rh';
+          els.nextCuePill.textContent = '🎵 自由弹奏模式 · 点上方和弦垫片自动铺底';
+          els.sectionCuePill.classList.add('hidden');
+          els.progressCounter.textContent = '白键五声音阶 A C D E G 怎么弹都和谐';
+          els.dualSectionText.textContent = '自由弹奏模式';
+          els.dualLhCue.textContent = '👈 下排左手伴奏 · 上排右手即兴';
+          return;
+        }
+        if (!state.seq) return;
+
+        const bpb = state.seq.beatsPerBar || 4;
+        const activeBar = Math.min(Math.floor(state.playBeat / bpb), Math.ceil(state.seq.totalBeats / bpb) - 1);
+        const secLabel = getActiveSectionLabel();
+        els.sectionCuePill.classList.remove('hidden');
+        els.sectionCuePill.textContent = `${secLabel} · 第 ${activeBar + 1} 小节`;
+        els.dualSectionText.textContent = `${secLabel} · 第 ${activeBar + 1} 小节`;
+
+        const curStep = state.steps[getActiveStepIndex()];
+        let shortCue = '';
+        if (state.mode === 'wait' && curStep) {
+          const pending = curStep.notes.filter(n => isHandUserControlled(n.hand) && !state.stepSatisfied.has(n.idx));
+          const names = pending.map(n => `${n.hand === 'lh' ? '左' : '右'} ${midiToJianpu(n.midi)}(${midiToNoteName(n.midi)})${n.finger ? '·' + n.finger + '指' : ''}`);
+          els.nextCuePill.className = pending.length === 1 && pending[0].hand === 'lh' ? 'cue-pill lh' : 'cue-pill rh';
+          els.nextCuePill.textContent = names.length ? `先弹：${names.join(' + ')}` : '继续下一步…';
+          shortCue = names.length ? `先弹：${names.join(' + ')}` : '继续…';
+
+          const lhPending = curStep.notes.filter(n => n.hand === 'lh');
+          els.dualLhCue.textContent = lhPending.length
+            ? `👈 左手请按：${lhPending.map(n => `${midiToNoteName(n.midi)} (${midiToJianpu(n.midi)})${n.finger ? '·' + n.finger + '指' : ''}`).join(' + ')}`
+            : '👈 左手保持当前低音';
+        } else if (state.mode === 'demo') {
+          els.nextCuePill.className = 'cue-pill rh';
+          els.nextCuePill.textContent = state.isPlaying ? '🔊 正在示范演奏… 观察发光标注' : '🔊 点击「全屏示范聆听」观看演奏';
+          shortCue = state.isPlaying ? '🔊 示范中' : '🔊 已暂停';
+          els.dualLhCue.textContent = '👈 左手伴奏示范中';
+        } else {
+          els.nextCuePill.className = 'cue-pill rh';
+          els.nextCuePill.textContent = state.isPlaying ? '🎵 跟着发光「先弹」音符踩稳节拍' : '🎵 点击「开始全屏跟弹」进入节奏连弹';
+          shortCue = state.isPlaying ? '🎵 节奏连弹' : '🎵 已暂停';
+          els.dualLhCue.textContent = '👈 跟着左手节奏弹奏';
+        }
+
+        const totalSteps = state.steps.length;
+        const doneSteps = Math.min(state.stepIdx, totalSteps);
+        els.progressCounter.textContent = `本段进度：${doneSteps} / ${totalSteps} 步`;
+        els.immProg.textContent = `${doneSteps} / ${totalSteps}`;
+        els.immCue.textContent = shortCue;
+        syncImmersiveHud();
+
+        const curIndices = new Set(curStep ? curStep.notes.map(n => n.idx) : []);
+        const minCurIdx = curStep && curStep.notes.length ? curStep.notes[0].idx : state.seq.notes.length;
+        els.notationStrip.querySelectorAll('.bar-box').forEach(b => {
+          b.classList.toggle('active-bar', Number(b.dataset.bar) === activeBar);
+        });
+        els.notationStrip.querySelectorAll('.note-pill').forEach(p => {
+          const idx = Number(p.dataset.noteIdx);
+          p.classList.toggle('current', curIndices.has(idx));
+          p.classList.toggle('done', idx < minCurIdx);
+        });
+      }
+
+      /* Bootcamp Logic */
+      function selectBootcampChallenge(idx) {
+        state.chIndex = idx;
+        els.bootcampCards.querySelectorAll('.challenge-card').forEach(c => {
+          c.classList.toggle('active', Number(c.dataset.ch) === idx);
+        });
+        updateBootcampUI();
+        refreshKeyHighlights();
+      }
+
+      function updateBootcampUI() {
+        $('chProg0').textContent = `${state.ch0Found.size} / 3`;
+        $('chProg1').textContent = `${state.ch1Idx} / 8`;
+        $('chProg2').textContent = `${state.ch2Idx} / 4`;
+        const cards = els.bootcampCards.querySelectorAll('.challenge-card');
+        cards[0].classList.toggle('done', state.ch0Found.size >= 3);
+        cards[1].classList.toggle('done', state.ch1Idx >= 8);
+        cards[2].classList.toggle('done', state.ch2Idx >= 4);
+
+        if (state.chIndex === 0) {
+          const left = CH0_TARGETS.filter(m => !state.ch0Found.has(m));
+          els.nextCuePill.className = 'cue-pill rh';
+          els.nextCuePill.textContent = left.length
+            ? `任务①：请点亮「两个黑键左边」的 C 键（还剩 ${left.length} 个）`
+            : '🎉 任务①完成！点击卡片②继续音阶练习';
+        } else if (state.chIndex === 1) {
+          const target = CH1_SCALE[state.ch1Idx];
+          els.nextCuePill.className = 'cue-pill rh';
+          els.nextCuePill.textContent = target
+            ? `任务②：请依次按下 ${midiToNoteName(target)}（简谱 ${midiToJianpu(target)} / ${midiToSolfege(target)}）`
+            : '🎉 任务②完成！点击卡片③感受万能 4 和弦低音';
+        } else {
+          const item = CH2_BASS[state.ch2Idx];
+          els.nextCuePill.className = 'cue-pill lh';
+          els.nextCuePill.textContent = item
+            ? `任务③：请按下左手低音 ${item.name}`
+            : '🎉 认键启蒙全部完成！现在去曲库挑一首歌或上传 MIDI 开练吧！';
+        }
+      }
+
+      function handleBootcampInput(midi) {
+        if (state.chIndex === 0 && CH0_TARGETS.includes(midi)) {
+          state.ch0Found.add(midi);
+          els.bootcampFeedback.innerHTML = `✅ 找到了 <strong>${midiToNoteName(midi)} (${midiToJianpu(midi)} / Do)</strong>！就在两个黑键左边。`;
+          if (state.ch0Found.size >= 3) {
+            els.bootcampFeedback.innerHTML = '🎉 <strong>太棒了！</strong>已掌握找 C 键规律，自动切换到任务②！';
+            setTimeout(() => selectBootcampChallenge(1), 650);
+          }
+          updateBootcampUI();
+          refreshKeyHighlights();
+        } else if (state.chIndex === 1 && state.ch1Idx < CH1_SCALE.length && midi === CH1_SCALE[state.ch1Idx]) {
+          state.ch1Idx++;
+          els.bootcampFeedback.innerHTML = `🎵 很好！刚弹的是 <strong>${midiToNoteName(midi)} (${midiToJianpu(midi)} · ${midiToSolfege(midi)})</strong>。`;
+          if (state.ch1Idx >= CH1_SCALE.length) {
+            els.bootcampFeedback.innerHTML = '🎉 <strong>音阶通关！</strong>接下来听听流行/古典最常用的 4 个低音根音！';
+            setTimeout(() => selectBootcampChallenge(2), 700);
+          }
+          updateBootcampUI();
+          refreshKeyHighlights();
+        } else if (state.chIndex === 2) {
+          const item = CH2_BASS[state.ch2Idx];
+          if (item && midi === item.midi) {
+            item.shimmer.forEach((sm, i) => setTimeout(() => audio.noteOn(sm, 0.35, null, 1.4), 70 + i * 65));
+            state.ch2Idx++;
+            els.bootcampFeedback.innerHTML = `✨ 听到了吗？这就是 <strong>${item.name}</strong> 的温暖和声！`;
+            if (state.ch2Idx >= CH2_BASS.length) {
+              els.bootcampFeedback.innerHTML = '🎉 <strong>认键启蒙全部通关！</strong>现在点击右上角「去练曲子」开始弹真实曲目吧！';
+            }
+            updateBootcampUI();
+            refreshKeyHighlights();
+          }
+        }
+      }
+
+      /* Free Play Chord Pads */
+      function renderFreeChordPads() {
+        const list = FREE_PALETTES[state.freePalette] || FREE_PALETTES.jp;
+        els.chordPads.innerHTML = '';
+        list.forEach(item => {
+          const pad = document.createElement('div');
+          pad.className = 'chord-pad';
+          pad.innerHTML = `<strong>${item.name}</strong><span>${item.desc}</span>`;
+          pad.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            audio.ensureContext();
+            pad.classList.add('pressed');
+            item.notes.forEach((m, i) => {
+              setTimeout(() => {
+                audio.noteOn(m, i === 0 ? 0.65 : 0.42, null, 2.2);
+                flashAutoKey(m, 'lh', 420);
+              }, i * 38);
+            });
+            els.nextCuePill.className = 'cue-pill lh';
+            els.nextCuePill.textContent = `正在伴奏：${item.name} — 右手试试随意弹白键 A C D E G`;
+            setTimeout(() => pad.classList.remove('pressed'), 260);
+          });
+          els.chordPads.appendChild(pad);
+        });
+      }
+
+      /* =========================================================
+       * 13. Tab Switching, Pointer/Keyboard Input & Event Bindings
+       * ========================================================= */
+      function switchTab(tabName) {
+        stopPlayback(true);
+        if (state.immersive) exitImmersiveMode();
+        state.tab = tabName;
+
+        els.navTabs.querySelectorAll('.nav-tab').forEach(b => {
+          b.classList.toggle('active', b.dataset.tab === tabName);
+        });
+        els.panelHome.classList.toggle('hidden', tabName !== 'home');
+        els.panelCoach.classList.toggle('hidden', tabName !== 'coach');
+        els.panelBootcamp.classList.toggle('hidden', tabName !== 'bootcamp');
+        els.panelFree.classList.toggle('hidden', tabName !== 'free');
+        els.waterfallWrap.classList.toggle('hidden', tabName !== 'coach');
+
+        if (tabName === 'home') {
+          renderLibraryGrid();
+          renderKeyboards();
+          updatePracticeHUD();
+        } else if (tabName === 'coach') {
+          if (!state.seq) loadSongIntoCoach(state.songData || BUILTIN_SONGS[0], true);
+          else { renderCoachUI(); renderKeyboards(); renderNotationStrip(); resetPlayback(false); }
+          scheduleRemeasure();
+        } else if (tabName === 'bootcamp') {
+          renderKeyboards();
+          updatePracticeHUD();
+          refreshKeyHighlights();
+        } else if (tabName === 'free') {
+          renderFreeChordPads();
+          renderKeyboards();
+          updatePracticeHUD();
+          refreshKeyHighlights();
+        }
+      }
+
+      function setPracticeMode(mode) {
+        state.mode = mode;
+        els.modeSwitch.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        updatePlayButtonLabel();
+        resetPlayback(false);
+        syncImmersiveHud();
+      }
+
+      function setHandFilter(hand) {
+        state.handFilter = hand;
+        els.selHandFilter.value = hand;
+        resetPlayback(false);
+        syncImmersiveHud();
+      }
+
+      function toggleSustain() {
+        audio.sustain = !audio.sustain;
+        els.btnSustain.classList.toggle('active', audio.sustain);
+        els.btnSustain.textContent = `延音 Sustain：${audio.sustain ? '开' : '关'}`;
+        syncImmersiveHud();
+      }
+
+      function toggleDualMode() {
+        state.dualMode = !state.dualMode;
+        els.btnDualMode.classList.toggle('active', state.dualMode);
+        els.waterfallWrap.classList.toggle('compact', state.dualMode);
+        renderKeyboards();
+        if (state.seq) updatePracticeHUD();
+        syncImmersiveHud();
+      }
+
+      // Piano Pointer Events (Multi-Touch)
+      function triggerUserNoteDown(midi, keyEl, voiceKey) {
+        audio.noteOn(midi, 0.84, voiceKey);
+        if (keyEl) {
+          keyEl.classList.add('pressed');
+          if (keyEl.dataset.row === 'lower' || state.handFilter === 'lh') keyEl.classList.add('lh-press');
+        }
+        handleUserNoteInput(midi);
+      }
+
+      function triggerUserNoteUp(keyEl, voiceKey) {
+        audio.noteOff(voiceKey);
+        if (keyEl) keyEl.classList.remove('pressed', 'lh-press');
+      }
+
+      function bindPianoPointers(rowEl) {
+        rowEl.addEventListener('pointerdown', e => {
+          const keyEl = e.target.closest('[data-midi]');
+          if (!keyEl) return;
+          e.preventDefault();
+          audio.ensureContext();
+          const midi = Number(keyEl.dataset.midi);
+          const voiceKey = `ptr:${e.pointerId}:${midi}`;
+          try { rowEl.setPointerCapture(e.pointerId); } catch (_) {}
+          state.activePointers.set(e.pointerId, { midi, keyEl, voiceKey });
+          triggerUserNoteDown(midi, keyEl, voiceKey);
+        });
+        const rel = e => {
+          const rec = state.activePointers.get(e.pointerId);
+          if (!rec) return;
+          state.activePointers.delete(e.pointerId);
+          triggerUserNoteUp(rec.keyEl, rec.voiceKey);
+        };
+        rowEl.addEventListener('pointerup', rel);
+        rowEl.addEventListener('pointercancel', rel);
+      }
+      bindPianoPointers(els.pianoRowMain);
+      bindPianoPointers(els.pianoRowLower);
+
+      // Desktop QWERTY Input
+      window.addEventListener('keydown', e => {
+        if (els.gbModal.classList.contains('open')) {
+          if (e.code === 'Escape') els.gbModal.classList.remove('open');
+          return;
+        }
+        if (e.code === 'Escape' && state.immersive) {
+          e.preventDefault();
+          exitImmersiveMode();
+          return;
+        }
+        if (e.repeat) return;
+        if (e.code === 'Space') { e.preventDefault(); toggleSustain(); return; }
+        const midi = QWERTY_TO_MIDI[e.code];
+        if (midi === undefined) return;
+        e.preventDefault();
+        audio.ensureContext();
+        const keyEl = getKeyEl(midi, midi < 60 ? 'lh' : 'rh');
+        const voiceKey = `kbd:${e.code}`;
+        state.activeKeyboard.set(e.code, { midi, keyEl, voiceKey });
+        triggerUserNoteDown(midi, keyEl, voiceKey);
+      });
+      window.addEventListener('keyup', e => {
+        const rec = state.activeKeyboard.get(e.code);
+        if (!rec) return;
+        state.activeKeyboard.delete(e.code);
+        triggerUserNoteUp(rec.keyEl, rec.voiceKey);
+      });
+
+      // Nav & Modal
+      els.navTabs.addEventListener('click', e => {
+        const tab = e.target.closest('.nav-tab');
+        if (!tab) return;
+        switchTab(tab.dataset.tab);
+      });
+      els.btnSwitchSong.addEventListener('click', () => switchTab('home'));
+      els.btnGotoCoachFromBoot.addEventListener('click', () => switchTab('coach'));
+      els.btnDualMode.addEventListener('click', toggleDualMode);
+      els.btnGbGuide.addEventListener('click', () => els.gbModal.classList.add('open'));
+      els.btnCloseGb.addEventListener('click', () => els.gbModal.classList.remove('open'));
+      els.gbModal.addEventListener('click', e => { if (e.target === els.gbModal) els.gbModal.classList.remove('open'); });
+
+      // MIDI File Upload
+      async function handleMidiFile(file) {
+        if (!file) return;
+        els.midiErrorBox.classList.add('hidden');
+        try {
+          const buf = await file.arrayBuffer();
+          const parsed = parseMidiFile(buf, file.name);
+          saveLastMidi(parsed);
+          loadSongIntoCoach(parsed, true);
+          switchTab('coach');
+          if (state.seq) {
+            const opt = computeOptimalWhiteShift(parsed.rawNotes);
+            if (state.difficulty === 'easy') {
+              els.nextCuePill.className = 'cue-pill rh';
+              els.nextCuePill.textContent = `🌟 已自动为你生成分段教程 + 极简白键版（黑键 ${opt.beforePct}%→${state.seq.blackPct}%，音符减至 ${state.seq.notes.length} 音）`;
+            }
+          }
+        } catch (err) {
+          els.midiErrorBox.textContent = `无法解析该 MIDI 文件：${err && err.message ? err.message : err}`;
+          els.midiErrorBox.classList.remove('hidden');
+          switchTab('home');
+        }
+      }
+
+      const openFilePicker = () => { els.midiFileInput.value = ''; els.midiFileInput.click(); };
+      els.btnImportMidiTop.addEventListener('click', openFilePicker);
+      els.btnPickMidiFile.addEventListener('click', e => { e.stopPropagation(); openFilePicker(); });
+      els.midiDropzone.addEventListener('click', openFilePicker);
+      els.midiFileInput.addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleMidiFile(f);
+      });
+      ['dragenter', 'dragover'].forEach(evt => {
+        els.midiDropzone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); els.midiDropzone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        els.midiDropzone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); els.midiDropzone.classList.remove('dragover'); });
+      });
+      els.midiDropzone.addEventListener('drop', e => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleMidiFile(f);
+      });
+
+      els.btnResumeRecent.addEventListener('click', () => {
+        const recent = loadLastMidi();
+        if (recent) { loadSongIntoCoach(recent, true); switchTab('coach'); }
+      });
+      els.btnClearRecent.addEventListener('click', () => {
+        try { localStorage.removeItem(LS_LAST_MIDI); } catch (_) {}
+        renderLibraryGrid();
+      });
+
+      // Coach Hub Controls
+      els.diffSwitch.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-diff]');
+        if (!btn) return;
+        state.difficulty = btn.dataset.diff;
+        state.compactRange = state.difficulty !== 'full';
+        rebuildActiveSequence(false);
+      });
+      els.btnCompactRange.addEventListener('click', () => {
+        state.compactRange = !state.compactRange;
+        rebuildActiveSequence(false);
+      });
+      els.btnAutoWhite.addEventListener('click', () => {
+        if (!state.songData) return;
+        const activeNotes = state.songData.rawNotes.filter(n => state.enabledTracks.has(n.trackIdx));
+        const res = computeOptimalWhiteShift(activeNotes);
+        state.shift = res.shift;
+        rebuildActiveSequence(false);
+        els.nextCuePill.className = 'cue-pill rh';
+        els.nextCuePill.textContent = res.shift === 0
+          ? `当前原调已是黑键最少的调性（黑键 ${res.afterPct}%）`
+          : `✨ 已自动移调 ${res.shift > 0 ? '+' : ''}${res.shift} 半音：黑键从 ${res.beforePct}% 降到 ${res.afterPct}%！`;
+      });
+      els.btnShiftDown.addEventListener('click', () => { state.shift = Math.max(-12, state.shift - 1); rebuildActiveSequence(false); });
+      els.btnShiftUp.addEventListener('click', () => { state.shift = Math.min(12, state.shift + 1); rebuildActiveSequence(false); });
+      els.btnShiftReset.addEventListener('click', () => { state.shift = 0; rebuildActiveSequence(false); });
+      els.selMidiSplit.addEventListener('change', () => { state.splitMode = els.selMidiSplit.value; rebuildActiveSequence(false); });
+      els.btnWholeSong.addEventListener('click', () => selectSection(null));
+
+      // 4-Step Guided Coach Buttons -> Launch straight into Immersive Full-Screen Waterfall!
+      els.coachSteps.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-step]');
+        if (!btn || !state.seq) return;
+        audio.ensureContext();
+        const step = btn.dataset.step;
+        if (step === 'demo') {
+          state.handFilter = 'both'; els.selHandFilter.value = 'both';
+          setPracticeMode('demo');
+          enterImmersiveMode();
+          startPlayback();
+        } else {
+          state.handFilter = step; els.selHandFilter.value = step;
+          setPracticeMode('wait');
+          enterImmersiveMode();
+        }
+      });
+
+      els.modeSwitch.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-mode]');
+        if (!btn) return;
+        setPracticeMode(btn.dataset.mode);
+      });
+      els.selHandFilter.addEventListener('change', () => setHandFilter(els.selHandFilter.value));
+
+      els.btnPlayPause.addEventListener('click', () => {
+        audio.ensureContext();
+        enterImmersiveMode();
+        if (state.mode === 'wait') {
+          if (state.steps[state.stepIdx]) {
+            state.playBeat = state.steps[state.stepIdx].t;
+            state.waitPaused = true;
+          }
+          updatePracticeHUD();
+          refreshKeyHighlights();
+        } else if (state.isPlaying && !state.waitPaused) {
+          stopPlayback(true);
+        } else {
+          startPlayback();
+        }
+      });
+
+      els.btnRestart.addEventListener('click', () => resetPlayback(state.mode !== 'wait'));
+      els.btnLoop.addEventListener('click', () => {
+        state.loop = !state.loop;
+        els.btnLoop.classList.toggle('active-rh', state.loop);
+        syncImmersiveHud();
+      });
+      els.selSpeed.addEventListener('change', () => { state.speed = Number(els.selSpeed.value); syncImmersiveHud(); });
+      els.btnSustain.addEventListener('click', toggleSustain);
+      els.btnMetro.addEventListener('click', () => {
+        state.metronome = !state.metronome;
+        els.btnMetro.classList.toggle('active', state.metronome);
+        els.btnMetro.textContent = `节拍器：${state.metronome ? '开' : '关'}`;
+      });
+      els.selLabels.addEventListener('change', () => {
+        state.labelMode = els.selLabels.value;
+        updateKeyLabels();
+        if (state.seq) { renderNotationStrip(); updatePracticeHUD(); }
+      });
+
+      // Immersive Floating HUD Bindings
+      els.btnExitImmersive.addEventListener('click', exitImmersiveMode);
+      els.immBtnRestart.addEventListener('click', () => resetPlayback(state.mode !== 'wait'));
+      els.immBtnSustain.addEventListener('click', toggleSustain);
+      els.immBtnDual.addEventListener('click', toggleDualMode);
+      els.immBtnLoop.addEventListener('click', () => {
+        state.loop = !state.loop;
+        els.btnLoop.classList.toggle('active-rh', state.loop);
+        syncImmersiveHud();
+      });
+      els.immBtnDiff.addEventListener('click', () => {
+        const order = ['easy', 'medium', 'full'];
+        state.difficulty = order[(order.indexOf(state.difficulty) + 1) % order.length];
+        state.compactRange = state.difficulty !== 'full';
+        rebuildActiveSequence(false);
+        syncImmersiveHud();
+      });
+      els.immBtnHand.addEventListener('click', () => {
+        const order = ['both', 'rh', 'lh'];
+        setHandFilter(order[(order.indexOf(state.handFilter) + 1) % order.length]);
+      });
+      els.immBtnMode.addEventListener('click', () => {
+        const order = ['wait', 'flow', 'demo'];
+        const next = order[(order.indexOf(state.mode) + 1) % order.length];
+        setPracticeMode(next);
+        if (next !== 'wait') startPlayback();
+      });
+      els.immBtnSpeed.addEventListener('click', () => {
+        const speeds = [0.5, 0.75, 1];
+        const next = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
+        state.speed = next;
+        els.selSpeed.value = String(next);
+        syncImmersiveHud();
+      });
+      els.immBtnPlay.addEventListener('click', () => {
+        audio.ensureContext();
+        if (state.mode === 'wait') {
+          const step = state.steps[state.stepIdx];
+          if (step) step.notes.forEach(n => playSeqNoteAuto(n));
+        } else if (state.isPlaying) {
+          stopPlayback(true);
+        } else {
+          startPlayback();
+        }
+      });
+
+      // Completion Overlay Actions
+      els.btnCompRetry.addEventListener('click', () => resetPlayback(state.mode !== 'wait'));
+      els.btnCompExit.addEventListener('click', exitImmersiveMode);
+      els.btnCompNext.addEventListener('click', () => {
+        els.completionOverlay.classList.remove('show');
+        const act = els.btnCompNext.dataset.action;
+        if (act === 'step-rh') { setHandFilter('rh'); setPracticeMode('wait'); }
+        else if (act === 'step-lh') { setHandFilter('lh'); setPracticeMode('wait'); }
+        else if (act === 'step-both') { setHandFilter('both'); setPracticeMode('wait'); }
+        else if (act === 'next-sec' && state.activeSectionIdx !== null) {
+          selectSection(state.activeSectionIdx + 1);
+          setHandFilter('rh');
+          setPracticeMode('wait');
+        } else {
+          exitImmersiveMode();
+          switchTab('home');
+        }
+      });
+
+      // Bootcamp & Free Play Bindings
+      els.bootcampCards.addEventListener('click', e => {
+        const card = e.target.closest('.challenge-card');
+        if (card) selectBootcampChallenge(Number(card.dataset.ch));
+      });
+      els.chordPaletteSwitch.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-pal]');
+        if (!btn) return;
+        state.freePalette = btn.dataset.pal;
+        els.chordPaletteSwitch.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+        renderFreeChordPads();
+      });
+
+      // ResizeObserver
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          measureWaterfallAndKeys();
+          if (state.tab === 'coach' && state.seq) drawWaterfall(performance.now());
+        });
+        ro.observe(els.pianoStage);
+        ro.observe(els.waterfallWrap);
+      }
+      window.addEventListener('resize', () => {
+        measureWaterfallAndKeys();
+        if (state.tab === 'coach' && state.seq) drawWaterfall(performance.now());
+      });
+
+      /* =========================================================
+       * 14. Init
+       * ========================================================= */
+      loadSongIntoCoach(BUILTIN_SONGS[0], true);
+      switchTab('home');
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
